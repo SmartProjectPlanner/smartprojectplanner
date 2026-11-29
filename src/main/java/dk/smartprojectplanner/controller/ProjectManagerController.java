@@ -60,16 +60,6 @@ public class ProjectManagerController {
     }
 
     /**
-     * Shows the dashboard for an authenticated project manager
-     *
-     * @return the name of the dashboard view
-     */
-    @GetMapping("/dashboard")
-    public String showDashboard() {
-        return "dashboard";
-    }
-
-    /**
      *Authenticates a project manager and stores their ID in the session
      *
      * @param email the email submitted through the login form
