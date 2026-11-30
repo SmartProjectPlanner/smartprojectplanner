@@ -1,6 +1,7 @@
 package dk.smartprojectplanner.repository;
 
 import dk.smartprojectplanner.model.Associate;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -29,4 +30,10 @@ public class AssociateRepository {
     }
 
 
+    public Associate findByEmail(String email){
+
+        String sql = "SELECT * FROM associate WHERE email = ?";
+
+        return jdbcTemplate.queryForObject(sql, new BeanPropertyRowMapper<>(Associate.class), email);
+    }
 }
