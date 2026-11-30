@@ -65,10 +65,39 @@ class ProjectRepositoryTest {
         assertThat(saved.getShareToken()).isNull();
     }
 
+    /**
+     * Projects are only returned to the project manager who owns them. Manager 2
+     * gets an empty list when only manager 1 has saved a project.
+     */
     @Test
     void findByProjectManagerId_otherManager_returnsOnlyOwnProjects() {
         projectRepository.save(newProject(1));
 
         assertThat(projectRepository.findByProjectManagerId(2)).isEmpty();
+    }
+
+    /**
+     * A saved project can be found by its id, with all values mapped correctly.
+     */
+    @Test
+    void findById_existingProject_returnsProject() {
+        projectRepository.save(newProject(1));
+        int id = projectRepository.findByProjectManagerId(1).get(0).getId();
+
+        Project found = projectRepository.findById(id);
+
+        assertThat(found).isNotNull();
+        assertThat(found.getTitle()).isEqualTo("Mit Projekt");
+        assertThat(found.getStartDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(found.getProjectManagerId()).isEqualTo(1);
+        assertThat(found.getEndDate()).isNull();
+    }
+
+    /**
+     * An id that does not exist returns null instead of throwing.
+     */
+    @Test
+    void findById_unknownId_returnsNull() {
+        assertThat(projectRepository.findById(9999)).isNull();
     }
 }
