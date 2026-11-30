@@ -37,6 +37,19 @@
         </div>
     </section>
 
+    <section class="project-list">
+        <p th:if="${#lists.isEmpty(projects)}">You have no projects yet.</p>
+
+        <ul th:unless="${#lists.isEmpty(projects)}">
+            <li th:each="project : ${projects}">
+                <h3 th:text="${project.title}">Projekt Titel</h3>
+                <p th:text="${project.description}">Beskrivelse</p>
+                <p>Start: <span th:text="${project.startDate}"></span></p>
+                <p>Deadline: <span th:text="${project.deadline}"></span></p>
+            </li>
+        </ul>
+    </section>
+
 </main>
 <footer class="footer">
     <p>&copy; Smart Project Planner 2026</p>
