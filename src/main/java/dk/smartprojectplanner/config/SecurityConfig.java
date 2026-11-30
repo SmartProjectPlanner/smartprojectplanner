@@ -13,7 +13,7 @@ public class SecurityConfig {
 
     /**
      * The encoder used to hash and check passwords
-     * @return
+     * @return BCrypt encoder
      */
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {

@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.jspecify.annotations.NonNull;
 /**
  * Prevents unauthenticated users from accessing protected pages
  */
@@ -19,9 +20,9 @@ public class LoginInterceptor implements HandlerInterceptor {
      * @throws Exception if the redirect cannot be performed
      */
     @Override
-    public boolean preHandle(HttpServletRequest request,
-            HttpServletResponse response,
-            Object handler
+    public boolean preHandle( @NonNull HttpServletRequest request,
+                              @NonNull HttpServletResponse response,
+                              @NonNull Object handler
     ) throws Exception {
         HttpSession session = request.getSession(false);
 
