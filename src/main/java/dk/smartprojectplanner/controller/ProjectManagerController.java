@@ -16,7 +16,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 public class ProjectManagerController {
-    //mega nooobbb
 
     private final ProjectManagerService projectManagerService;
 
