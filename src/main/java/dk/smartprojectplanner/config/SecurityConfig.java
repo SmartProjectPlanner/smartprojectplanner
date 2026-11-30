@@ -2,28 +2,21 @@ package dk.smartprojectplanner.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
 
-
+/**
+ * Security setup for the app. Right now it only provides the password encoder
+ * to check passwords at login
+ */
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * The encoder used to hash and check passwords
+     * @return BCrypt encoder
+     */
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    public SecurityFilterChain securityFillerChain(HttpSecurity http) throws Exception {
-
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/registerForm", "/register", "/login", "/", "/style.css", "/images/**",
-                        "/error").permitAll()
-                .anyRequest()
-                .authenticated());
-
-        return http.build();
     }
 }
