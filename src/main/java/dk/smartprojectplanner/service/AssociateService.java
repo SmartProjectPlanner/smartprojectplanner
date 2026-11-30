@@ -2,45 +2,50 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.repository.AssociateRepository;
+import dk.smartprojectplanner.utility.AssociateValidator;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AssociateService {
+
     private final AssociateRepository associateRepository;
+
+    ///NOTE TO SELF: Overvej constructor injection i stedet for (Tror det er lavere kobling??) Undersøg nærmere tirsdag d. 1 december.
+    private final AssociateValidator associateValidator = new AssociateValidator();
 
     public AssociateService(AssociateRepository associateRepository){
         this.associateRepository = associateRepository;
     }
 
-    public void createAssociate(String name, String email, double workingHoursPerDay){
+    /**
+     * Receives the object from controller class, uses helping method validate from AssociateValidator class.
+     * calls the create method in repository
+     * uses the AssociateValidator method validate()
+     * @param associate object variable from controller
+     */
+    public void createAssociate(Associate associate){
+
+        //Kalder på valideringsmetoden i AssociateValidator klassen i Utility-pakken.
+        associateValidator.validate(associate);
+
+        //Hvis hjælpemetoden emailExists er true, kaster vi en exception og en fejlbesked der skal fanges i controlleren.
+        if (emailExists(associate.getEmail())){
+            throw new IllegalArgumentException(
+                    "Email already exists. PLease user a different email."
+            );
+        }
+
+        //Kalder på create metoden i AssociateRepository.
+        associateRepository.create(associate);
 
     }
 
-    private void validateAssociate (Associate associate){
-
-        if (associate.getName() == null || associate.getName().isBlank()) {
-            throw new IllegalArgumentException("Associates name cannot be empty, please enter a name.");
-        }
-
-        if (associate.getEmail() == null || associate.getEmail().isBlank()) {
-            throw new IllegalArgumentException("Associates email cannot be empty, please enter a valid email.");
-        }
-
-        if (!isValidEmail(associate.getEmail())){
-            throw new IllegalArgumentException("Email is not valid, please enter a valid email.");
-        }
-
-        if (associate.getWorkingHoursPerDay() > 8.0 || associate.getWorkingHoursPerDay() <= 0.0){
-            throw new IllegalArgumentException("Associates working hours per day has to be between 0 and 8 hours, and cannot be negative or zero.");
-        }
-    }
-
-
-    private boolean isValidEmail(String email) {
-        return email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
-    }
-
+    /**
+     * Private helping method to check if email exists
+     * @param email input from user
+     * @return true or false, based on the check in the database: true if email already exists in the database, false if it doesn't
+     */
     private boolean emailExists(String email){
-        return associateRepository.findByEmail(email) !=null;
+        return associateRepository.findByEmail(email).isPresent();
     }
 }
