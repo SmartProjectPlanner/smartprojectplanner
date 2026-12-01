@@ -42,8 +42,19 @@ public class AssociateService {
 
     }
 
+    /**
+     * Method to find all associates that uses AssociateRepository's method findAll().
+     * @return a list of associates, if it is not empty - otherwise throw exception.
+     */
     public List<Associate> getAllAssociates(){
-        return
+
+        List<Associate> associates = associateRepository.findAll();
+        if (associates.isEmpty()){
+
+            //Indsæt her en custom exception: NoAssociateFoundException
+            throw new IllegalArgumentException("Listen er tom");
+        }
+        return associates;
     }
 
     /**
