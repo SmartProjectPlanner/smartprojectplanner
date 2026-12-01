@@ -102,12 +102,7 @@ public class ProjectManagerRepository {
             FROM project_manager
             WHERE email = ?
             """,
-                (resultSet, rowNum) -> new ProjectManager(
-                        resultSet.getInt("id"),
-                        resultSet.getString("name"),
-                        resultSet.getString("email"),
-                        resultSet.getString("password")
-                ),
+                new BeanPropertyRowMapper<>(ProjectManager.class),
                 email
         );
 
