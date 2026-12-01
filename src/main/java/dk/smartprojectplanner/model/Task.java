@@ -53,7 +53,7 @@ public class Task {
     public Task() {}
 
 
-    //Getters
+    //-----Getters-----
 
     public int getId() {
         return id;
@@ -88,7 +88,8 @@ public class Task {
     }
 
 
-    //Setters
+    //-----Setters-----q
+
 
     public void setId(int taskId) {
         this.id = taskId;
