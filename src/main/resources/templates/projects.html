@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"
+xmlns:th="https://www.thymeleaf.org"
+>
+<head>
+    <meta charset="UTF-8">
+    <title>Projects</title>
+</head>
+<body>
+
+<table>
+    <thead>
+    <tr>
+        <th>Title</th>
+        <th>Description</th>
+        <th>Start date</th>
+        <th>Deadline</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="project : ${projects}">
+        <td th:text="${project.title}"></td>
+        <td th:text="${project.description}"></td>
+        <td th:text="${project.startDate}"></td>
+        <td th:text="${project.deadline}"></td>
+    </tr>
+    </tbody>
+
+</table>
+
+</body>
+
+<Footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+    <p>Email: smp@servicedesk.com </p>
+    <p>Phone: +45 00 00 00 00 </p>
+</Footer>
+
+</html>
