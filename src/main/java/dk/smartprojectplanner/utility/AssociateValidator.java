@@ -1,7 +1,9 @@
 package dk.smartprojectplanner.utility;
 
 import dk.smartprojectplanner.model.Associate;
+import org.springframework.stereotype.Component;
 
+@Component
 public class AssociateValidator {
 
 

@@ -57,4 +57,39 @@ public class AssociateRepository {
 
         return associates.stream().findFirst();
     }
+
+    public List<Associate> findAll(){
+        String sql = "SELECT * FROM associate";
+
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Associate.class));
+    }
+
+    //Note to self, overvej om denne metode skal være en boolean der returnere rowsAffected > 0 så vi kan tjekke om den opdaterer
+    //Tilføj kun hvis det skal bruges.
+
+    /**
+     * Update method for an associate
+     * @param associate object
+     * Uses jdbcTemplate.update(...) with getters from model class Associate
+     */
+    public void update(Associate associate) {
+        String sql = "UPDATE associate  SET name = ?, email = ?, working_hours_per_day = ? WHERE id =?";
+
+        jdbcTemplate.update(sql,
+                associate.getName(),
+                associate.getEmail(),
+                associate.getWorkingHoursPerDay(),
+                associate.getId());
+    }
+
+    /**
+     * Deletes a specific associate from the table
+     * @param id unique identifier for an associate (Primary Key)
+     *
+     */
+    public void delete(int id){
+        String sql = "DELETE FROM associate WHERE id = ?";
+
+        jdbcTemplate.update(sql, id);
+    }
 }

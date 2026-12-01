@@ -5,16 +5,18 @@ import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.utility.AssociateValidator;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class AssociateService {
 
     private final AssociateRepository associateRepository;
 
-    ///NOTE TO SELF: Overvej constructor injection i stedet for (Tror det er lavere kobling??) Undersøg nærmere tirsdag d. 1 december.
-    private final AssociateValidator associateValidator = new AssociateValidator();
+    private final AssociateValidator associateValidator;
 
-    public AssociateService(AssociateRepository associateRepository){
+    public AssociateService(AssociateRepository associateRepository, AssociateValidator associateValidator){
         this.associateRepository = associateRepository;
+        this.associateValidator = associateValidator;
     }
 
     /**
@@ -31,13 +33,17 @@ public class AssociateService {
         //Hvis hjælpemetoden emailExists er true, kaster vi en exception og en fejlbesked der skal fanges i controlleren.
         if (emailExists(associate.getEmail())){
             throw new IllegalArgumentException(
-                    "Email already exists. PLease user a different email."
+                    "Email already exists. Please use a different email."
             );
         }
 
         //Kalder på create metoden i AssociateRepository.
         associateRepository.create(associate);
 
+    }
+
+    public List<Associate> getAllAssociates(){
+        return
     }
 
     /**
