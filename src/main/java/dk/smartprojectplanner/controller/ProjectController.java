@@ -72,4 +72,20 @@ public class ProjectController {
         model.addAttribute("projects", projectService.getProjectsForManager(projectManagerId));
         return "dashboard";
     }
+
+
+    /**
+     * Shows list of projects in the projects side. This method does the same as showDashboard but returns another html
+     *
+     * @param session the session of the logged in user
+     * @param model object acts like container that sends data from controller to html page
+     * @return the projects html side
+     */
+    @GetMapping("/projects")
+    public String showProjects(HttpSession session, Model model) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        model.addAttribute("projects", projectService.getProjectsForManager(projectManagerId));
+        return "projects";
+    }
+
 }
