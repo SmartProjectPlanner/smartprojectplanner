@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Handles the pages for creating a project
+ * Handles the pages and actions related to projects
  */
 @Controller
 public class ProjectController {
@@ -75,6 +75,29 @@ public class ProjectController {
         return "dashboard";
     }
 
+
+    /**
+     * Shows list of projects in the projects side. This method does the same as showDashboard but returns another html
+     *
+     * @param session the session of the logged in user
+     * @param model   object acts like container that sends data from controller to html page
+     * @return the projects html side
+     */
+    @GetMapping("/projects")
+    public String showProjects(HttpSession session, Model model) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        model.addAttribute("projects", projectService.getProjectsForManager(projectManagerId));
+        return "projects";
+    }
+
+    /**
+     * Deletes a project belonging to the logged in project manager
+     *
+     * @param projectId the id of the project to delete
+     * @param session the session holding the logged in project managers id
+     * @param redirectAttributes attributes for messages after redirecting
+     * @return redirect to the dashboard
+     */
     @PostMapping("/projects/{projectId}/delete")
     public String deleteProject(
             @PathVariable int projectId,
@@ -92,6 +115,15 @@ public class ProjectController {
         return "redirect:/dashboard";
     }
 
+    /**
+     * Shows a project belonging to the logged in project manager
+     * @param projectId the id of the project to show
+     * @param session the session holding the logged in project managers id
+     * @param model the model used by the page
+     * @param redirectAttributes attributes used for messages after redirecting
+     * @return the project page for the requested project
+     * or a redirect to the dashboard if the project does not exist
+     */
     @GetMapping("/projects/{projectId}")
     public String showProject(
             @PathVariable int projectId,
@@ -110,3 +142,4 @@ public class ProjectController {
         }
     }
 }
+
