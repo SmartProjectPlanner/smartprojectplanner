@@ -73,8 +73,8 @@ public class ProjectService {
 
     /**
      * Deletes a project owned by the logged in project manager
-     * @param projectId
-     * @param projectManagerId
+     * @param projectId the id of the project to delete
+     * @param projectManagerId the id of the project manager who owns the project
      */
     public void delete(int projectId, int projectManagerId) {
         int deletedRows = projectRepository.delete(projectId, projectManagerId);
