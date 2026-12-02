@@ -7,10 +7,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Handles the pages for creating a project
+ * Handles the pages and actions related to projects
  */
 @Controller
 public class ProjectController {
@@ -30,7 +32,7 @@ public class ProjectController {
      * Shows the empty form for creating a project.
      *
      * @param model the model used by the page
-     * @return      the name of the create project page
+     * @return the name of the create project page
      */
     @GetMapping("/projects/create")
     public String showCreateForm(Model model) {
@@ -42,10 +44,10 @@ public class ProjectController {
      * Creates a project from the form. If input is invalid, the user stays on
      * the form with an error message and keeps the values already typed.
      *
-     * @param project   the project filled in by the user
-     * @param session   the session holding the id of the logged in project manager
-     * @param model     the model used by the page
-     * @return          the dashboard if the project was saved, otherwise the create project page
+     * @param project the project filled in by the user
+     * @param session the session holding the id of the logged in project manager
+     * @param model   the model used by the page
+     * @return the dashboard if the project was saved, otherwise the create project page
      */
     @PostMapping("/projects/create")
     public String createProject(@ModelAttribute Project project, HttpSession session, Model model) {
@@ -62,9 +64,9 @@ public class ProjectController {
     /**
      * Shows the dashboard with the projects of the logged in project manager
      *
-     * @param session   the session holding the id of the logged in project manager
-     * @param model     the model used by the page
-     * @return          the name of the dashboard view
+     * @param session the session holding the id of the logged in project manager
+     * @param model   the model used by the page
+     * @return the name of the dashboard view
      */
     @GetMapping("/dashboard")
     public String showDashboard(HttpSession session, Model model) {
@@ -78,7 +80,7 @@ public class ProjectController {
      * Shows list of projects in the projects side. This method does the same as showDashboard but returns another html
      *
      * @param session the session of the logged in user
-     * @param model object acts like container that sends data from controller to html page
+     * @param model   object acts like container that sends data from controller to html page
      * @return the projects html side
      */
     @GetMapping("/projects")
@@ -88,4 +90,56 @@ public class ProjectController {
         return "projects";
     }
 
+    /**
+     * Deletes a project belonging to the logged in project manager
+     *
+     * @param projectId the id of the project to delete
+     * @param session the session holding the logged in project managers id
+     * @param redirectAttributes attributes for messages after redirecting
+     * @return redirect to the dashboard
+     */
+    @PostMapping("/projects/{projectId}/delete")
+    public String deleteProject(
+            @PathVariable int projectId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        try {
+            projectService.delete(projectId, projectManagerId);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage", "Projektet er slettet."
+            );
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/dashboard";
+    }
+
+    /**
+     * Shows a project belonging to the logged in project manager
+     * @param projectId the id of the project to show
+     * @param session the session holding the logged in project managers id
+     * @param model the model used by the page
+     * @param redirectAttributes attributes used for messages after redirecting
+     * @return the project page for the requested project
+     * or a redirect to the dashboard if the project does not exist
+     */
+    @GetMapping("/projects/{projectId}")
+    public String showProject(
+            @PathVariable int projectId,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        try {
+            Project project = projectService.getProject(projectId, projectManagerId);
+
+            model.addAttribute("project", project);
+            return "project";
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/dashboard";
+        }
+    }
 }
+
