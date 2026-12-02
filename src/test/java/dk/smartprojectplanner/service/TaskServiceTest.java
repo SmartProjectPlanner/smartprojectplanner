@@ -13,9 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.Optional;
-
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 /**
@@ -35,13 +34,14 @@ class TaskServiceTest {
 
 
     /**
-     * Builds a project that starts on the 1'th December 2026.
+     * Builds a project that starts on the 1st December 2026.
      * Used to check that a task cannot start before its project.
      *
-     * @return  a project with a start date, and no other values set
+     * @return  a project with project manager 1 and a start date, and no other values set
      */
     private Project project() {
         Project project = new Project();
+        project.setProjectManagerId(1);
         project.setStartDate(LocalDate.of(2026, 12, 1));
         return project;
     }
@@ -70,7 +70,7 @@ class TaskServiceTest {
         Task task = validTask();
         when(projectRepository.findById(1)).thenReturn(project());
 
-        taskService.createTask(task);
+        taskService.createTask(task, 1);
 
         verify(taskRepository).save(task);
     }
@@ -84,7 +84,7 @@ class TaskServiceTest {
         task.setStartDate(LocalDate.of(2026, 12, 1));
         when(projectRepository.findById(1)).thenReturn(project());
 
-        taskService.createTask(task);
+        taskService.createTask(task, 1);
 
         verify(taskRepository).save(task);
     }
@@ -98,7 +98,7 @@ class TaskServiceTest {
         Task task = validTask();
         task.setTitle("   ");
 
-        assertThatThrownBy(() -> taskService.createTask(task))
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Titel skal være udfyldt.");
         verify(taskRepository, never()).save(any());
@@ -112,7 +112,7 @@ class TaskServiceTest {
         Task task = validTask();
         task.setTimeEstimate(0);
 
-        assertThatThrownBy(() -> taskService.createTask(task))
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Tidsestimatet skal være større end 0.");
         verify(taskRepository, never()).save(any());
@@ -126,7 +126,7 @@ class TaskServiceTest {
         Task task = validTask();
         when(projectRepository.findById(1)).thenReturn(null);
 
-        assertThatThrownBy(() -> taskService.createTask(task))
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Projektet findes ikke.");
         verify(taskRepository, never()).save(any());
@@ -141,9 +141,23 @@ class TaskServiceTest {
         task.setStartDate(LocalDate.of(2026, 11, 30));
         when(projectRepository.findById(1)).thenReturn(project());
 
-        assertThatThrownBy(() -> taskService.createTask(task))
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Startdatoen kan ikke ligge før projektets startdato.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A task can't be created in a project owned by another project manager.
+     */
+    @Test
+    void createTask_otherManagersProject_throws() {
+        Task task = validTask();
+        when(projectRepository.findById(1)).thenReturn(project());
+
+        assertThatThrownBy(() -> taskService.createTask(task, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Du har ikke adgang til projektet.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -163,7 +177,7 @@ class TaskServiceTest {
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
         when(projectRepository.findById(1)).thenReturn(project());
 
-        taskService.updateTask(task);
+        taskService.updateTask(task, 1);
 
         verify(taskRepository).update(task);
     }
@@ -182,7 +196,7 @@ class TaskServiceTest {
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
         when(projectRepository.findById(1)).thenReturn(project());
 
-        taskService.updateTask(task);
+        taskService.updateTask(task, 1);
 
         assertThat(task.getProjectId()).isEqualTo(1);
         verify(taskRepository).update(task);
@@ -197,10 +211,28 @@ class TaskServiceTest {
         task.setId(5);
         when(taskRepository.findById(5)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> taskService.updateTask(task))
+        assertThatThrownBy(() -> taskService.updateTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Opgaven findes ikke.");
         verify(taskRepository, never()).update(any());
+    }
+
+    /**
+     * A task in a project owned by another project manager can't be updated.
+     */
+    @Test
+    void updateTask_otherManagersProject_throws() {
+        Task existing = validTask();
+        existing.setId(5);
+        Task task = validTask();
+        task.setId(5);
+        when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
+        when(projectRepository.findById(1)).thenReturn(project());
+
+        assertThatThrownBy(() -> taskService.updateTask(task, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Du har ikke adgang til projektet.");
+        verify(taskRepository, never()).save(any());
     }
 
     //----deleteTask----
@@ -211,22 +243,39 @@ class TaskServiceTest {
      */
     @Test
     void deleteTask_existingId_deletesTask() {
+        Task existing = validTask();
+        when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
+        when(projectRepository.findById(1)).thenReturn(project());
         when(taskRepository.delete(5)).thenReturn(1);
 
-        taskService.deleteTask(5);
+        taskService.deleteTask(5, 1);
 
         verify(taskRepository).delete(5);
     }
 
     /**
-     * Deleting a task that does not exist is rejected, because no row was deleted.
+     * Deleting a task that does not exist is rejected, because no task has that id
      */
     @Test
     void deleteTask_unknownId_throws() {
-        when(taskRepository.delete(5)).thenReturn(0);
+        when(taskRepository.findById(5)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> taskService.deleteTask(5))
+        assertThatThrownBy(() -> taskService.deleteTask(5, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Opgaven findes ikke.");
+    }
+
+    /**
+     * A task in a project owned by another project manager can't be deleted.
+     */
+    @Test
+    void deleteTask_otherManagersProject_throws() {
+        when(taskRepository.findById(5)).thenReturn(Optional.of(validTask()));
+        when(projectRepository.findById(1)).thenReturn(project());
+
+        assertThatThrownBy(() -> taskService.deleteTask(5, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Du har ikke adgang til projektet.");
+        verify(taskRepository, never()).save(any());
     }
 }

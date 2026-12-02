@@ -33,11 +33,12 @@ public class TaskService {
     /**
      * Validates and saves a new task.
      *
-     * @param task  the task to create
-     * @throws IllegalArgumentException if the task has invalid values
+     * @param task              the task to create
+     * @param projectManagerId  the id of the logged in project manager
+     * @throws IllegalArgumentException if the task has invalid values or the project is not owned by the manager
      */
-    public void createTask(Task task) {
-        validate(task);
+    public void createTask(Task task, int projectManagerId) {
+        validate(task, projectManagerId);
         taskRepository.save(task);
     }
 
@@ -45,37 +46,60 @@ public class TaskService {
      * Validates and updates an existing task. The project of a task cannot be changed,
      * so the project id is always taken from the stored task, not the form.
      *
-     * @param task  the task with the new values - its id says which task to update
-     * @throws IllegalArgumentException if the task does not exist or is invalid
+     * @param task              the task with the new values - its id says which task to update
+     * @param projectManagerId  the id of the logged in project manager
+     * @throws IllegalArgumentException if the task does not exist, is invalid or is not owned by the manager
      */
-    public void updateTask(Task task) {
+    public void updateTask(Task task, int projectManagerId) {
         Task existing = taskRepository.findById(task.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Opgaven findes ikke."));
         task.setProjectId(existing.getProjectId());
-        validate(task);
+        validate(task, projectManagerId);
         taskRepository.update(task);
     }
 
     /**
      * Deletes a task. Anything that belongs to the task is deleted with it (ON DELETE CASCADE).
      *
-     * @param id    the id of the task to delete
-     * @throws IllegalArgumentException if no task has that id
+     * @param id                the id of the task to delete
+     * @param projectManagerId  the id of the logged in project manager
+     * @throws IllegalArgumentException if no task has that id, or the project is not owned by the manager
      */
-    public void deleteTask(int id) {
-        if (taskRepository.delete(id) == 0) {
-            throw new IllegalArgumentException("Opgaven findes ikke.");
+    public void deleteTask(int id, int projectManagerId) {
+        Task existing = taskRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Opgaven findes ikke."));
+        getOwnedProject(existing.getProjectId(), projectManagerId);
+        taskRepository.delete(id);
+    }
+
+    /**
+     * Finds a project and checks that it belongs to the given project manager.
+     *
+     * @param projectId         the id of the project
+     * @param projectManagerId  the id of the project manager that must own it
+     * @return                  the project
+     * @throws IllegalArgumentException if the project does not exist or belong to someone else
+     */
+    private Project getOwnedProject(int projectId, int projectManagerId) {
+        Project project = projectRepository.findById(projectId);
+        if (project == null) {
+            throw new IllegalArgumentException("Projektet findes ikke.");
         }
+        if (project.getProjectManagerId() != projectManagerId) {
+            throw new IllegalArgumentException("Du har ikke adgang til projektet.");
+        }
+        return project;
     }
 
     /**
      * Checks all rules for a task before it is saved.
      * TODO: check that the subproject belongs to the same project, when SubProjectRepository exists.
      *
-     * @param task the task to validate
+     * @param task              the task to validate
+     * @param projectManagerId  the id of the project manager
      * @throws IllegalArgumentException with the first rule that is broken
      */
-    private void validate(Task task) {
+    private void validate(Task task, int projectManagerId) {
         if (task.getTitle() == null || task.getTitle().isBlank()) {
             throw new IllegalArgumentException("Titel skal være udfyldt.");
         }
@@ -95,10 +119,8 @@ public class TaskService {
             throw new IllegalArgumentException("Startdato skal være udfyldt.");
         }
 
-        Project project = projectRepository.findById(task.getProjectId());
-        if (project == null) {
-            throw new IllegalArgumentException("Projektet findes ikke.");
-        }
+        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
+
         if (task.getStartDate().isBefore(project.getStartDate())) {
             throw new IllegalArgumentException("Startdatoen kan ikke ligge før projektets startdato.");
         }

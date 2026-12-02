@@ -1,0 +1,124 @@
+package dk.smartprojectplanner.controller;
+
+import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.service.TaskService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+
+/**
+ * Tests the endpoints of TaskController with MockMvc.
+ * The service is mocked, so only the controller's own work is tested:
+ * reading the request, calling the service and redirecting.
+ *
+ */
+@WebMvcTest(TaskController.class)
+class TaskControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private TaskService taskService;
+
+
+    /**
+     * A valid form is sent to the service with the logged in manager's id,
+     * and the user is redirected to the project page.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createTask_validTask_redirectsToProject() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks")
+                .sessionAttr("userId", 1)
+                .param("title", "Min Opgave")
+                .param("timeEstimate", "8")
+                .param("startDate", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"));
+
+        verify(taskService).createTask(any(Task.class), eq(1));
+    }
+
+    /**
+     * A time estimate that is not a number can't be converted, so BindingResult
+     * catches it: the service is never called and the user gets an error message.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createTask_serviceThrows_redirectedWithError() throws Exception {
+        doThrow(new IllegalArgumentException("Titel skal være udfyldt."))
+                .when(taskService).createTask(any(Task.class), eq(1));
+
+        mockMvc.perform(post("/projects/5/tasks")
+                .sessionAttr("userId", 1)
+                .param("title", "")
+                .param("timeEstimate", "8")
+                .param("startDate", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"))
+                .andExpect(flash().attribute("error", "Titel skal være udfyldt."));
+    }
+
+    /**
+     * A time estimate that is not a number can't be converted, so BindingResult cathes it:
+     * the service is never called and the user gets an error message.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createTask_invalidTimeEstimate_redirectWithError() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks")
+                .sessionAttr("userId", 1)
+                .param("title", "Min Opgave")
+                .param("timeEstimate", "abc")
+                .param("startDate", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"))
+                .andExpect(flash().attribute("error", "Tjek, at alle felter er udfyldt rigtigt."));
+
+        verify(taskService, never()).createTask(any(Task.class), anyInt());
+    }
+
+    /**
+     * A valid update form is sent to the service, and the user is redirected
+     * to the project page. The task id comes from the URL.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void updateTask_validTask_redirectsToProject() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks/7/update")
+                .sessionAttr("userId", 1)
+                .param("title", "Ny titel")
+                .param("timeEstimate", "4")
+                .param("startDate", "2026-12-20"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"));
+
+        verify(taskService).updateTask(any(Task.class), eq(1));
+    }
+
+    /**
+     * Deleting sends the task id from the URL and the manager's id to the service
+     * and the user is redirected to the project page
+     * @throws Exception    if the request fails
+     */
+    @Test
+    void deleteTask_existingTask_redirectToProject() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks/7/delete")
+                .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"));
+
+        verify(taskService).deleteTask(7, 1);
+    }
+}
