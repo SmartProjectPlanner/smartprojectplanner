@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -277,5 +278,36 @@ class TaskServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Du har ikke adgang til projektet.");
         verify(taskRepository, never()).save(any());
+    }
+
+    // ----getTasksForProject----
+
+    /**
+     * Tasks of a project owned by the manager are returned from the repository.
+     */
+    @Test
+    void getTasksForProject_ownProject_returnsTasks() {
+        List<Task> tasks = List.of(validTask());
+        when(projectRepository.findById(1)).thenReturn(project());
+        when(taskRepository.findByProjectId(1)).thenReturn(tasks);
+
+        List<Task> result = taskService.getTasksForProject(1, 1);
+
+        assertThat(result).isEqualTo(tasks);
+    }
+
+    /**
+     * A manager can't see the tasks of another manager's project,
+     * and the repository is never asked for them.
+     */
+    @Test
+    void getTasksForProject_otherManagersProject_throws() {
+        when(projectRepository.findById(1)).thenReturn(project());
+
+        assertThatThrownBy(() -> taskService.getTasksForProject(1, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Du har ikke adgang til projektet.");
+
+        verify(taskRepository, never()).findByProjectId(anyInt());
     }
 }
