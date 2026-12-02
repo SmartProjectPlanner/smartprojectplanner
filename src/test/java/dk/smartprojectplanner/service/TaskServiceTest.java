@@ -37,6 +37,7 @@ class TaskServiceTest {
     /**
      * Builds a project that starts on the 1st December 2026.
      * Used to check that a task cannot start before its project.
+     * And to check that a task start date cannot be after the projects deadline.
      *
      * @return  a project with project manager 1 and a start date, and no other values set
      */
@@ -44,6 +45,7 @@ class TaskServiceTest {
         Project project = new Project();
         project.setProjectManagerId(1);
         project.setStartDate(LocalDate.of(2026, 12, 1));
+        project.setDeadline(LocalDate.of(2026, 12, 31));
         return project;
     }
 
@@ -160,6 +162,22 @@ class TaskServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Du har ikke adgang til projektet.");
         verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A task can't start after the deadline of the project.
+     */
+    @Test
+    void createTask_startAfterDeadline_throws() {
+        Task task = validTask();
+        task.setStartDate(LocalDate.of(2027, 1, 3));
+        when(projectRepository.findById(1)).thenReturn(project());
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Startdatoen kan ikke ligge efter projektets deadline.");
+
+        verify(taskRepository, never()).save(any(Task.class));
     }
 
     //----updateTask----

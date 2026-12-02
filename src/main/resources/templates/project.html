@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Project</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
 
@@ -49,6 +50,92 @@
 
         <button type="submit">Delete Project</button>
     </form>
+
+    <h2>Opgaver</h2>
+
+    <p th:if="${error}" th:text="${error}" class="error"></p>
+
+    <button type="button" class="button"
+            onclick="document.getElementById('create-task-dialog').showModal()">Opret opgave</button>
+
+    <dialog id="create-task-dialog">
+        <h3>Opret opgave</h3>
+        <form th:action="@{/projects/{id}/tasks(id=${project.id})}" method="post">
+            <label>Titel
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+            <label>Beskrivelse
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label>Tidsestimat (timer)
+                <input type="number" name="timeEstimate" step="0.01" min="0.01" max="99999.99" required>
+            </label>
+            <label>Startdato
+                <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <button type="submit" class="button">Opret</button>
+            <button type="button" onclick="this.closest('dialog').close()">Annuller</button>
+        </form>
+    </dialog>
+
+    <p th:if="${#lists.isEmpty(tasks)}">Der er ingen opgaver endnu.</p>
+
+    <table th:unless="${#lists.isEmpty(tasks)}">
+        <thead>
+        <tr>
+            <th>Titel</th>
+            <th>Timer</th>
+            <th>Start</th>
+            <th>Færdig</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="task : ${tasks}">
+            <td th:text="${task.title}">Titel</td>
+            <td th:text="${task.timeEstimate}">8.0</td>
+            <td th:text="${task.startDate}">2026-12-15</td>
+            <td th:text="${task.done} ? 'Ja' : 'Nej'">Nej</td>
+            <td>
+                <button type="button"
+                        th:onclick="|document.getElementById('edit-task-${task.id}').showModal()|">Rediger</button>
+
+                <form th:action="@{/projects/{pid}/tasks/{tid}/delete(pid=${project.id}, tid=${task.id})}"
+                      method="post"
+                      onsubmit="return confirm('Er du sikker på, at du vil slette opgaven?');">
+                    <button type="submit">Slet</button>
+                </form>
+
+                <dialog th:id="'edit-task-' + ${task.id}">
+                    <h3>Rediger opgave</h3>
+                    <form th:action="@{/projects/{pid}/tasks/{tid}/update(pid=${project.id}, tid=${task.id})}"
+                          method="post">
+                        <input type="hidden" name="subprojectId" th:value="${task.subprojectId}">
+                        <label>Titel
+                            <input type="text" name="title" th:value="${task.title}" maxlength="100" required>
+                        </label>
+                        <label>Beskrivelse
+                            <textarea name="description" maxlength="250" th:text="${task.description}"></textarea>
+                        </label>
+                        <label>Tidsestimat (timer)
+                            <input type="number" name="timeEstimate" th:value="${task.timeEstimate}"
+                                   step="0.01" min="0.01" max="99999.99" required>
+                        </label>
+                        <label>Startdato
+                            <input type="date" name="startDate" th:value="${task.startDate}"
+                                   th:min="${project.startDate}" th:max="${project.deadline}" required>
+                        </label>
+                        <label>
+                            <input type="checkbox" name="done" th:checked="${task.done}"> Færdig
+                        </label>
+                        <button type="submit" class="button">Gem</button>
+                        <button type="button" onclick="this.closest('dialog').close()">Annuller</button>
+                    </form>
+                </dialog>
+            </td>
+        </tr>
+        </tbody>
+    </table>
 
 </main>
 <footer class="footer">

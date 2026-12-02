@@ -126,6 +126,9 @@ public class TaskService {
         if (task.getStartDate().isBefore(project.getStartDate())) {
             throw new IllegalArgumentException("Startdatoen kan ikke ligge før projektets startdato.");
         }
+        if (task.getStartDate().isAfter(project.getDeadline())) {
+            throw new IllegalArgumentException("Startdatoen kan ikke ligge efter projektets deadline.");
+        }
     }
 
     /**
