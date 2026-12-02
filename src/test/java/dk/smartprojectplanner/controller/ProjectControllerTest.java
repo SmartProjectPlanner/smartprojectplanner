@@ -127,4 +127,64 @@ class ProjectControllerTest {
         ArgumentCaptor<Integer> captor = ArgumentCaptor.forClass(Integer.class);
         verify(projectService).getProjectsForManager(captor.capture());
     }
+
+    @Test
+    void showProject_existingProject_returnsProjectView() throws Exception{
+        Project project = new Project();
+
+        when(projectService.getProject(10, 1)).thenReturn(project);
+
+        mockMvc.perform(get("/projects/10")
+                .sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attribute("project", project));
+
+        verify(projectService).getProject(10, 1);
+    }
+
+    @Test
+    void showProject_unkownProject_redirectsWithErrorMessage() throws Exception{
+        when(projectService.getProject(10, 1))
+                .thenThrow(new IllegalArgumentException(
+                        "Projektet blev ikke fundet."
+                ));
+
+        mockMvc.perform(get("/projects/10")
+                .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("error", "Projektet blev ikke fundet."));
+
+        verify(projectService).getProject(10, 1);
+    }
+
+    @Test
+    void deleteProject_existingProject_redirectsWithSuccessMessage()
+        throws Exception{
+
+        mockMvc.perform(post("/projects/10/delete")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("successMessage", "Projektet er slettet."));
+
+        verify(projectService).delete(10, 1);
+    }
+
+    @Test
+    void deleteProject_unknownProject_redirectsWithErrorMessage()
+        throws Exception{
+
+        doThrow(new IllegalArgumentException("Projektet blev ikke fundet."))
+                .when(projectService).delete(10, 1);
+
+        mockMvc.perform(post("/projects/10/delete")
+                .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("error", "Projektet blev ikke fundet."));
+
+        verify(projectService).delete(10, 1);
+    }
 }
