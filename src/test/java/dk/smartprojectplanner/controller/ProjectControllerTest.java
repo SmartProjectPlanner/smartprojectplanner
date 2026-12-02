@@ -113,4 +113,18 @@ class ProjectControllerTest {
                 .andExpect(view().name("dashboard"))
                 .andExpect(model().attributeExists("projects"));
     }
+
+    @Test
+    void showProjects_returnsProjectsViewWithProjects() throws Exception {
+        when(projectService.getProjectsForManager(1)).thenReturn(List.of(new Project()));
+
+        mockMvc.perform(get("/projects").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("projects"))
+                .andExpect(model().attributeExists("projects"));
+
+        // getProjectsForManager() takes a integer so that is what to be captured
+        ArgumentCaptor<Integer> captor = ArgumentCaptor.forClass(Integer.class);
+        verify(projectService).getProjectsForManager(captor.capture());
+    }
 }
