@@ -103,8 +103,13 @@ public class AssociateController {
             return "redirect:/login";
         }
 
-        model.addAttribute("associate", associateService.getAssociateById(id));
-        return "edit-associate";
+        try {
+            model.addAttribute("associate", associateService.getAssociateById(id));
+            return "edit-associate";
+        }catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/associates";
+        }
     }
 
     @PostMapping("/associates/{id}/edit")
@@ -126,15 +131,14 @@ public class AssociateController {
     }
 
         @PostMapping("/associates/{id}/delete")
-        public String deleteAssociate(@PathVariable int id,
-        HttpSession session,
-        RedirectAttributes redirectAttributes) {
+        public String deleteAssociate(@PathVariable int id, HttpSession session, RedirectAttributes redirectAttributes) {
             if (!isLoggedIn(session)) {
                 return "redirect:/login";
             }
 
             try {
                 associateService.deleteAssociate(id);
+                redirectAttributes.addFlashAttribute("successMessage", "Associate is now deleted!");
             } catch (IllegalArgumentException exception) {
                 redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
             }
