@@ -66,18 +66,19 @@ public class AssociateController {
 
     }
 
-    @PostMapping("/associates")
-    public String createAssociate(@ModelAttribute Associate associate, HttpSession session, RedirectAttributes redirectAttributes) {
+    @PostMapping("/associates/create")
+    public String createAssociate(@ModelAttribute Associate associate, HttpSession session, RedirectAttributes redirectAttributes, Model model) {
         if (!isLoggedIn(session)) {
             return "redirect:/login";
         }
 
         try {
             associateService.createAssociate(associate);
+            redirectAttributes.addFlashAttribute("successMessage", "Associate is now created!");
             return "redirect:/associates";
         } catch (IllegalArgumentException exception) {
-            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
-            return "redirect:/associates/new";
+            model.addAttribute("errorMessage", exception.getMessage());
+            return "create-associate";
         }
     }
 
