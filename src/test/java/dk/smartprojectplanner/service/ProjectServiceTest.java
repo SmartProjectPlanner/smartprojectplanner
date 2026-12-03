@@ -159,4 +159,78 @@ class ProjectServiceTest {
         assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
+
+    @Test
+    void updateProject_titleIsBlankOrNull_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setTitle("");
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Titel skal være udfyldt.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_titleLengthTooLong_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setTitle("t".repeat(101));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Titlen må højst være 100 tegn.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_descriptionTooLong_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setDescription("t".repeat(251));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Beskrivelsen må højst være 250 tegn.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_startDateNull_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setStartDate(null);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Startdato skal være udfyldt.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_deadlineNull_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setDeadline(null);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Deadline skal være udfyldt.", e.getMessage());
+        verify(projectRepository,never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_deadlineBeforeStartDate_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setStartDate(LocalDate.of(2026, 12, 12));
+        project.setDeadline(LocalDate.of(2026, 1, 1));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
 }

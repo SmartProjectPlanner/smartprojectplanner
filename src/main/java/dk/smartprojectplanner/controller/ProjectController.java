@@ -117,22 +117,22 @@ public class ProjectController {
 
     /**
      * Shows a project belonging to the logged in project manager
-     * @param projectId the id of the project to show
+     * @param id the id of the project to show
      * @param session the session holding the logged in project managers id
      * @param model the model used by the page
      * @param redirectAttributes attributes used for messages after redirecting
      * @return the project page for the requested project
      * or a redirect to the dashboard if the project does not exist
      */
-    @GetMapping("/projects/{projectId}")
+    @GetMapping("/projects/{id}")
     public String showProject(
-            @PathVariable int projectId,
+            @PathVariable int id,
             HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
         int projectManagerId = (int) session.getAttribute("userId");
         try {
-            Project project = projectService.getProject(projectId, projectManagerId);
+            Project project = projectService.getProjectById(id, projectManagerId);
 
             model.addAttribute("project", project);
             return "project";
@@ -141,5 +141,50 @@ public class ProjectController {
             return "redirect:/dashboard";
         }
     }
+
+    /**
+     * Takes user to a edit form where they can fill out updated info about project
+     *
+     * @param id the id of the project to be updated
+     * @param model The container that carries information about project from java controller to the thymeleaf html
+     * @param redirectAttribute used when redirecting to pass data from one controller request to another controller request
+     * @param session stores info about a user across multiple HTTP requests
+     * @return if successful returns editProjectForm page, if failed redirects user to projects html page
+     */
+    @GetMapping("/editForm/{id}")
+    public String showEditForm(@PathVariable int id, Model model, RedirectAttributes redirectAttribute, HttpSession session) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        try {
+            Project project = projectService.getProjectById(id, projectManagerId);
+            model.addAttribute("editProject", project);
+            return "editProjectForm";
+        } catch(IllegalArgumentException e) {
+            redirectAttribute.addFlashAttribute("error", e.getMessage());
+            return "redirect:/projects";
+        }
+
+    }
+
+    /**
+     * Executes postmapping requests when user submits edit form and sends it to the service class
+     *
+     * @param project The object of newly edited project
+     * @param session saves users info across multiple HTTP requests
+     * @return redirects user back to their specific project page
+     */
+    @PostMapping("/editedProject")
+    public String updateProject( @ModelAttribute Project project, HttpSession session, Model model) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        try{
+            projectService.updateProject(project, projectManagerId);
+        } catch(IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("editProject", project);
+            return "editProjectForm";
+        }
+        return "redirect:/projects/" + project.getId();
+    }
+
+
 }
 

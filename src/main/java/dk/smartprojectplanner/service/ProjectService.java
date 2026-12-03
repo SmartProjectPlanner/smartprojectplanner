@@ -92,7 +92,7 @@ public class ProjectService {
      * @return the requested project
      * @throws IllegalArgumentException if the project id does not exist or doesn't belong to the inlogged project manager
      */
-    public Project getProject(int projectId, int projectManagerId){
+    public Project getProjectById(int projectId, int projectManagerId){
   Project project = projectRepository.findById(projectId);
 
         if (project == null || project.getProjectManagerId() != projectManagerId) {
@@ -101,4 +101,18 @@ public class ProjectService {
         return project;
 
         }
+
+    /**
+     * uses validate method to check if user info is okay, then throws exception if project manager id from session does not matche
+     * the projects project manager id. Then call repository update method
+     *
+     * @param project the objects which contains info about newly created project
+     * @param projectManagerId id of user session
+     */
+    public void updateProject(Project project, int projectManagerId) {
+        validate(project);
+        projectRepository.update(project, projectManagerId);
+
+    }
+
         }

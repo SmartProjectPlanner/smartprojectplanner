@@ -78,4 +78,25 @@ public class ProjectRepository {
                 """;
         return jdbcTemplate.update(sql, projectId, projectManagerId);
     }
+
+    /**
+     * Sends SQL query to database to update tables rows of edited project
+     *
+     * @param project the object that contains attributes of the newly edited project
+     * @param projectManagerId
+     * @return the number of updated rows. 1 if updated and 0 if no row was updated
+     */
+
+    public int update(Project project, int projectManagerId) {
+
+        String sql = """
+                UPDATE project
+                SET title = ?, description = ?, start_date = ?, deadline = ?
+                WHERE id = ? AND project_manager_id = ?              
+                """;
+
+        return jdbcTemplate.update(sql, project.getTitle(), project.getDescription(), project.getStartDate(), project.getDeadline(), project.getId(), projectManagerId);
+    }
+
+
 }
