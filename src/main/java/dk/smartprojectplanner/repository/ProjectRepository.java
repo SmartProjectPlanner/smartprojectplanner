@@ -63,4 +63,19 @@ public class ProjectRepository {
             return null;
         }
     }
+
+    /**
+     * Deletes a project if it belongs to the project manager
+     *
+     * @param projectId the id of the project to delete
+     * @param projectManagerId the id of the project manager who owns the project
+     * @return the number of deleted rows. 1 if deleted and 0 if no matching project was found
+     */
+    public int delete(int projectId, int projectManagerId) {
+        String sql = """
+                DELETE FROM project
+                WHERE id = ? AND project_manager_id = ?
+                """;
+        return jdbcTemplate.update(sql, projectId, projectManagerId);
+    }
 }

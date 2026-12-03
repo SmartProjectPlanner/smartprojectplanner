@@ -70,4 +70,35 @@ public class ProjectService {
             throw new IllegalArgumentException("Deadline kan ikke være før startdatoen.");
         }
     }
-}
+
+    /**
+     * Deletes a project owned by the logged in project manager
+     * @param projectId the id of the project to delete
+     * @param projectManagerId the id of the project manager who owns the project
+     */
+    public void delete(int projectId, int projectManagerId) {
+        int deletedRows = projectRepository.delete(projectId, projectManagerId);
+
+        if (deletedRows == 0){
+            throw new IllegalArgumentException("Projektet blev ikke fundet.");
+        }
+    }
+
+    /**
+     * Finds a project owned by the inlogged project manager
+     *
+     * @param projectId the id of the project
+     * @param projectManagerId the id of the project manager who owns the project
+     * @return the requested project
+     * @throws IllegalArgumentException if the project id does not exist or doesn't belong to the inlogged project manager
+     */
+    public Project getProject(int projectId, int projectManagerId){
+  Project project = projectRepository.findById(projectId);
+
+        if (project == null || project.getProjectManagerId() != projectManagerId) {
+            throw new IllegalArgumentException("Projektet blev ikke fundet.");
+        }
+        return project;
+
+        }
+        }
