@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="https://www.thymeleaf.org"
+>
+<head>
+    <meta charset="UTF-8">
+    <title>Projects</title>
+</head>
+
+<nav class="navbar">
+    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}" class="navbar-button"> Dashboard</a>
+    <a th:href="@{/projects}" class="navbar-button"> Projects</a>
+    <a th:href="@{/associates}" class="navbar-button"> Associate</a>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="navbar-button">Logout</button>
+    </form>
+</nav>
+
+<body>
+
+<table>
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Working Hours Per Day</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="associate : ${associates}">
+        <td th:text="${associate.name}"></td>
+        <td th:text="${associate.email}"></td>
+        <td th:text="${associate.workingHoursPerDay}"></td>
+    </tr>
+    </tbody>
+
+</table>
+
+</body>
+
+<Footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+    <p>Email: smp@servicedesk.com </p>
+    <p>Phone: +45 00 00 00 00 </p>
+</Footer>
+
+</html>
