@@ -21,7 +21,7 @@ public class AssociateService {
 
     /**
      * Receives the object from controller class, uses helping method validate from AssociateValidator class.
-     * calls the create method in repository
+     * Calls the create() method in repository, unless validation returns true then an exception is thrown.
      * uses the AssociateValidator method validate()
      * @param associate object variable from controller
      */
@@ -43,7 +43,7 @@ public class AssociateService {
     }
 
     /**
-     * Method to find all associates that uses AssociateRepository's method findAll().
+     * Finds all associates that uses AssociateRepository's method findAll().
      * @return a list of associates, if it is not empty - otherwise throw exception.
      */
     public List<Associate> getAllAssociates(){
@@ -52,9 +52,39 @@ public class AssociateService {
         if (associates.isEmpty()){
 
             //Indsæt her en custom exception: NoAssociateFoundException
-            throw new IllegalArgumentException("Listen er tom");
+            throw new IllegalArgumentException("The list is empty.");
         }
         return associates;
+    }
+
+
+    /**
+     * Update a specific associate
+     * @param associate associate object to update
+     * @param id id of the associate
+     */
+    public void updateTask(Associate associate, int id) {
+
+        Associate existing = associateRepository.findById(associate.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Associate does not exist."));
+        associate.setId(existing.getId());
+
+        //Uses the helping method from AssociateValidator class to validate the associate before it updates
+        associateValidator.validate(associate);
+        associateRepository.update(associate);
+    }
+
+    /**
+     * Deletes a specific associate
+     * @param id unique identifier for an associate
+     * throws exception if deleted is false - uses boolean from delete() method in AssociateRepository
+     */
+    public void deleteAssociate(int id) {
+        boolean deleted = associateRepository.delete(id);
+
+        if (!deleted) {
+            throw new IllegalArgumentException("Associate with id: " + id + " does not exist.");
+        }
     }
 
     /**
