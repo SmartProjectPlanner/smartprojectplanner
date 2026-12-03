@@ -10,7 +10,7 @@ public class EmailValidator {
     public void validate(String email){
         if (email == null) {
             throw new IllegalArgumentException(
-                    "Email cannot be null");
+                    "Email cannot be null.");
         }
 
         if (email.isBlank()) {
@@ -33,7 +33,7 @@ public class EmailValidator {
 
         if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")){
             throw new IllegalArgumentException(
-                    "Invalid email format. Please enter a valid email address.\n Example: lorte.lars@giganoob.com");
+                    "Invalid email format. Please enter a valid email address.\n Example: villa@giganoob.com");
         }
     }
 }

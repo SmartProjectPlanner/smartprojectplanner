@@ -87,9 +87,6 @@ public class AssociateRepository {
     }
 
 
-    //Note to self, overvej om denne metode skal være en boolean der returnere rowsAffected > 0 så vi kan tjekke om den opdaterer
-    //Tilføj kun hvis det skal bruges.
-
     /**
      * Update method for an associate
      * @param associate object

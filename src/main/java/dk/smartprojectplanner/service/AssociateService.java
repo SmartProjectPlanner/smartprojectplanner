@@ -58,6 +58,11 @@ public class AssociateService {
         return associates;
     }
 
+    /**
+     * Finds a specific associate that uses AssociateRepository's method findById()
+     * @param id unique identifier for an associate
+     * @return an associate with the id from input, else throws new exception with errormessage.
+     */
     public Associate getAssociateById(int id) {
         return associateRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Associate with id: " + id + " does not exist."));
