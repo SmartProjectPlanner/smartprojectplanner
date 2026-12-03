@@ -6,6 +6,7 @@ import dk.smartprojectplanner.utility.AssociateValidator;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class AssociateService {
@@ -57,20 +58,35 @@ public class AssociateService {
         return associates;
     }
 
+    public Associate getAssociateById(int id) {
+        return associateRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Associate with id: " + id + " does not exist."));
+    }
+
 
     /**
      * Update a specific associate
      * @param associate associate object to update
-     * @param id id of the associate
      */
-    public void updateTask(Associate associate, int id) {
+    public void updateAssociate(Associate associate) {
 
-        Associate existing = associateRepository.findById(associate.getId())
+        //Checks if the associate exists, if it doesn't then we throw an exception.
+        associateRepository.findById(associate.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Associate does not exist."));
-        associate.setId(existing.getId());
+
+        //Checks if the email that is updated already exists using the findByEmail method from AssociateRepository
+        //The result is an Optional with either an associate (meaning it already exists) or empty (meaning it does not).
+        Optional<Associate> emailOwner = associateRepository.findByEmail(associate.getEmail());
+
+        //If the email exists, and it belongs to another associate (another id) then we throw an exception.
+        if (emailOwner.isPresent() && emailOwner.get().getId() != associate.getId()) {
+            throw new IllegalArgumentException("Email already exists. Please use a different email.");
+        }
 
         //Uses the helping method from AssociateValidator class to validate the associate before it updates
         associateValidator.validate(associate);
+
+        //If the previous checks "pass" then we save the updates in the database.
         associateRepository.update(associate);
     }
 

@@ -1,7 +1,6 @@
 package dk.smartprojectplanner.repository;
 
 import dk.smartprojectplanner.model.Associate;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -10,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Handles databaseoperations for Associates
+ * Handles database operations for Associates
  */
 @Repository
 public class AssociateRepository {
@@ -29,12 +28,12 @@ public class AssociateRepository {
 
     /**
      * Creates an associate in the associate table in the smartprojectplanner database.
-     * @param associate from user input
      * Uses SQL INSERT INTO associate(the table), with placeholder values ?, for name, email and workingHoursPerDay, replaced by user-input
+     * @param associate the object to create
      */
     public void create(Associate associate){
 
-        String sql = "INSERT INTO associate (name, email, workingHoursPerDay) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO associate (name, email, working_hours_per_day) VALUES (?, ?, ?)";
 
         jdbcTemplate.update(sql, associate.getName(), associate.getEmail(), associate.getWorkingHoursPerDay());
     }
@@ -42,9 +41,8 @@ public class AssociateRepository {
 
     /**
      * Finds an associate via email
-     * @param email user input
-     * creates a list of associates
-     * @return turns list of associates in to a stream and finds the first, which is then returned.
+     * @param email the email to search for
+     * @return returns the first associate found, or an empty Optional if no associate has that email
      */
     public Optional<Associate> findByEmail(String email) {
 
@@ -61,7 +59,7 @@ public class AssociateRepository {
 
 
     /**
-     * Finds all assoicates
+     * Finds all associates
      * @return a list of all associates
      */
     public List<Associate> findAll(){
@@ -74,8 +72,8 @@ public class AssociateRepository {
 
     /**
      * Finds a specific associate
-     * @param id the id of an associate
-     * @return turns list of associates in to a stream and finds the first, which is then returned.
+     * @param id the id of the associate to search for
+     * @return returns the first associate found, or an empty Optional if no associate has that id
      */
     public Optional<Associate> findById(int id) {
 
@@ -99,7 +97,7 @@ public class AssociateRepository {
      */
     public void update(Associate associate) {
 
-        String sql = "UPDATE associate  SET name = ?, email = ?, working_hours_per_day = ? WHERE id =?";
+        String sql = "UPDATE associate SET name = ?, email = ?, working_hours_per_day = ? WHERE id = ?";
 
         jdbcTemplate.update(sql,
                 associate.getName(),
