@@ -31,7 +31,7 @@ public class AssociateRepository {
      * Uses SQL INSERT INTO associate(the table), with placeholder values ?, for name, email and workingHoursPerDay, replaced by user-input
      * @param associate the object to create
      */
-    public void create(Associate associate){
+    public void save(Associate associate){
 
         String sql = "INSERT INTO associate (name, email, working_hours_per_day) VALUES (?, ?, ?)";
 

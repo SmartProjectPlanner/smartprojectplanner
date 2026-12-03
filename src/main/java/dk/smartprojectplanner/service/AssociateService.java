@@ -39,7 +39,7 @@ public class AssociateService {
         }
 
         //Kalder på create metoden i AssociateRepository.
-        associateRepository.create(associate);
+        associateRepository.save(associate);
 
     }
 
