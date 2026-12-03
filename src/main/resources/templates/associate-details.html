@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Associate - Smart Project Planner</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}" class="navbar-button"> Dashboard</a>
+    <a th:href="@{/projects}" class="navbar-button"> Projects</a>
+    <a th:href="@{/associates}" class="navbar-button"> Associates</a>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="navbar-button">Logout</button>
+    </form>
+</nav>
+
+<main>
+    <h1 th:text="${associate.name}">Associate name</h1>
+
+    <p th:if="${errorMessage}" th:text="${errorMessage}" class="error"></p>
+
+    <section class="associate-details">
+        <p>Email: <span th:text="${associate.email}"></span></p>
+        <p>Working Hours Per Day: <span th:text="${associate.workingHoursPerDay}"></span></p>
+    </section>
+
+    <a th:href="@{/associates/{id}/edit(id=${associate.id})}" class="button">Edit</a>
+
+    <form th:action="@{/associates/{id}/delete(id=${associate.id})}" method="post"
+          onsubmit="return confirm('Are you sure you want to delete this associate?')">
+        <button type="submit" class="button">Delete</button>
+    </form>
+
+    <a th:href="@{/associates}" class="button">Back to list</a>
+</main>
+
+<footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+</footer>
+</body>
+</html>

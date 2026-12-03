@@ -82,6 +82,21 @@ public class AssociateController {
         }
     }
 
+    @GetMapping("/associates/{id}")
+    public String showAssociate(@PathVariable int id, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
+        if (!isLoggedIn(session)) {
+            return "redirect:/login";
+        }
+
+        try {
+            model.addAttribute("associate", associateService.getAssociateById(id));
+            return "associate-details";
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/associates";
+        }
+    }
+
     @GetMapping("/associates/{id}/edit")
     public String showEditForm(@PathVariable int id, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         if (!isLoggedIn(session)) {
@@ -93,7 +108,7 @@ public class AssociateController {
     }
 
     @PostMapping("/associates/{id}/edit")
-    public String updateAssociate(@PathVariable int id, @ModelAttribute Associate associate, HttpSession session, RedirectAttributes redirectAttributes) {
+    public String updateAssociate(@PathVariable int id, @ModelAttribute Associate associate, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         if (!isLoggedIn(session)) {
             return "redirect:/login";
         }
@@ -101,10 +116,12 @@ public class AssociateController {
         try {
             associate.setId(id);
             associateService.updateAssociate(associate);
+            redirectAttributes.addFlashAttribute("successMessage", "Associate is now updated!");
             return "redirect:/associates";
+
         } catch (IllegalArgumentException exception) {
-            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
-            return "redirect:/associates/" + id + "/edit";
+            model.addAttribute("errorMessage", exception.getMessage());
+            return "edit-associate";
         }
     }
 

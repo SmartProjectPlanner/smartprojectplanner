@@ -21,7 +21,9 @@
 <main>
     <h1>Create Associate</h1>
 
-    <form th:action="@{/associates/create}" th:object="${associate}" method="post" novalidate>
+    <form th:action="@{/associates/create}"
+          th:object="${associate}" method="post" novalidate>
+
         <p th:if="${errorMessage}" th:text="${errorMessage}" class="error" onsubmit="alert('Associate is now created!')"></p>
 
         <label for="name">Name</label>
