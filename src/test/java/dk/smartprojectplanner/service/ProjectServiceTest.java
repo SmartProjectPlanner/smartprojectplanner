@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -191,11 +192,11 @@ class ProjectServiceTest {
      * A project is returned when it belongs to the project manager
      */
     @Test
-    void getProject_projectOwnedByManager_returnsProject(){
+    void getProjectById_projectOwnedByManager_returnsProject(){
         Project project = validProject();
         project.setId(10);
 
-        when(projectRepository.findById(10)).thenReturn(project);
+        when(projectRepository.findById(10)).thenReturn(Optional.of(project));
 
         Project result = projectService.getProjectById(10, 1);
 
@@ -207,8 +208,8 @@ class ProjectServiceTest {
      * An unknown project causes an exception
      */
     @Test
-    void getProject_unknownProject_throwsException(){
-        when(projectRepository.findById(677)).thenReturn(null);
+    void getProjectById_unknownProject_throwsException(){
+        when(projectRepository.findById(677)).thenReturn(Optional.empty());
 
         IllegalArgumentException exception =
                 assertThrows(
@@ -216,7 +217,7 @@ class ProjectServiceTest {
                         () -> projectService.getProjectById(677, 1)
                 );
 
-        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        assertEquals("The project does not exist.", exception.getMessage());
         verify(projectRepository).findById(677);
     }
 
@@ -224,11 +225,11 @@ class ProjectServiceTest {
      * A project manager cannot get a project owned by another project manager
      */
     @Test
-    void getProject_projectOwnedByOtherManager_throwsException(){
+    void getProjectById_projectOwnedByOtherManager_throwsException(){
         Project project = validProject();
         project.setId(10);
 
-        when(projectRepository.findById(10)).thenReturn(project);
+        when(projectRepository.findById(10)).thenReturn(Optional.of(project));
 
         IllegalArgumentException exception =
                 assertThrows(
@@ -236,7 +237,7 @@ class ProjectServiceTest {
                         () -> projectService.getProjectById(10, 2)
                 );
 
-        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        assertEquals("You do not have access to the project.", exception.getMessage());
         verify(projectRepository).findById(10);
     }
 
