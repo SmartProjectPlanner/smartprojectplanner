@@ -1,7 +1,9 @@
 package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private ProjectService projectService;
+
+    @MockitoBean
+    private TaskService taskService;
 
     /**
      * GET /projects/create shows the create project form with an empty project in the model.
@@ -102,7 +107,7 @@ class ProjectControllerTest {
     /**
      * GET /dashboard shows the dashboard with the projects of the logged in project manager.
      *
-     * @throws Exception
+     * @throws Exception if the request fails
      */
     @Test
     void showDashboard_returnsDashboardViewWithProjects() throws Exception {
@@ -126,5 +131,22 @@ class ProjectControllerTest {
         // getProjectsForManager() takes a integer so that is what to be captured
         ArgumentCaptor<Integer> captor = ArgumentCaptor.forClass(Integer.class);
         verify(projectService).getProjectsForManager(captor.capture());
+    }
+
+    /**
+     * GET /projects/{projectId} shows the project page with the project and its tasks.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_ownProject_returnsProjectViewWithProjectAndTask() throws Exception {
+        when(projectService.getProject(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(new Task()));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attributeExists("project"))
+                .andExpect(model().attributeExists("tasks"));
     }
 }
