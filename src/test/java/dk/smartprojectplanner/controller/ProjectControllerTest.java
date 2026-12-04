@@ -1,7 +1,9 @@
 package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private ProjectService projectService;
+
+    @MockitoBean
+    private TaskService taskService;
 
     /**
      * GET /projects/create shows the create project form with an empty project in the model.
@@ -102,7 +107,7 @@ class ProjectControllerTest {
     /**
      * GET /dashboard shows the dashboard with the projects of the logged in project manager.
      *
-     * @throws Exception
+     * @throws Exception if the request fails
      */
     @Test
     void showDashboard_returnsDashboardViewWithProjects() throws Exception {
@@ -114,6 +119,11 @@ class ProjectControllerTest {
                 .andExpect(model().attributeExists("projects"));
     }
 
+    /**
+     * Tests that the project list view is displayed with projects
+     * belonging to the logged in project manager
+     * @throws Exception if the request fails
+     */
     @Test
     void showProjects_returnsProjectsViewWithProjects() throws Exception {
         when(projectService.getProjectsForManager(1)).thenReturn(List.of(new Project()));
@@ -128,6 +138,10 @@ class ProjectControllerTest {
         verify(projectService).getProjectsForManager(captor.capture());
     }
 
+    /**
+     * Tests that an existing project is displayed with the correct project model attribute
+     * @throws Exception if the request fails
+     */
     @Test
     void showProject_existingProject_returnsProjectView() throws Exception{
         Project project = new Project();
@@ -143,6 +157,10 @@ class ProjectControllerTest {
         verify(projectService).getProject(10, 1);
     }
 
+    /**
+     * Tets that requesting an unknown project redirects to the dashboard with an error message
+     * @throws Exception if the request fails
+     */
     @Test
     void showProject_unkownProject_redirectsWithErrorMessage() throws Exception{
         when(projectService.getProject(10, 1))
@@ -159,6 +177,10 @@ class ProjectControllerTest {
         verify(projectService).getProject(10, 1);
     }
 
+    /**
+     * Tests that deleting an existing project redirects to the dashboard with a success message
+     * @throws Exception if the request fails
+     */
     @Test
     void deleteProject_existingProject_redirectsWithSuccessMessage()
         throws Exception{
@@ -172,6 +194,10 @@ class ProjectControllerTest {
         verify(projectService).delete(10, 1);
     }
 
+    /**
+     * Tests that deleting an uknown project redirects to the dashboard with an error message
+     * @throws Exception if the request fails
+     */
     @Test
     void deleteProject_unknownProject_redirectsWithErrorMessage()
         throws Exception{
@@ -187,4 +213,21 @@ class ProjectControllerTest {
 
         verify(projectService).delete(10, 1);
     }
+    /**
+     * GET /projects/{projectId} shows the project page with the project and its tasks.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_ownProject_returnsProjectViewWithProjectAndTask() throws Exception {
+        when(projectService.getProject(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(new Task()));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attributeExists("project"))
+                .andExpect(model().attributeExists("tasks"));
+    }
 }
+

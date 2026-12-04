@@ -7,6 +7,8 @@ import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * Business logic for tasks. Validates a task before it is saved.
  */
@@ -124,5 +126,21 @@ public class TaskService {
         if (task.getStartDate().isBefore(project.getStartDate())) {
             throw new IllegalArgumentException("Startdatoen kan ikke ligge før projektets startdato.");
         }
+        if (task.getStartDate().isAfter(project.getDeadline())) {
+            throw new IllegalArgumentException("Startdatoen kan ikke ligge efter projektets deadline.");
+        }
+    }
+
+    /**
+     * Finds all tasks in a project owned by the logged in project manager.
+     *
+     * @param projectId         the id of the project
+     * @param projectManagerId  the id of the logged in project manager
+     * @return                  the task of the project ordered by start date, or an empty list of there are none
+     * @throws IllegalArgumentException if the project does not exist or belongs to another manager
+     */
+    public List<Task> getTasksForProject(int projectId, int projectManagerId) {
+        getOwnedProject(projectId, projectManagerId);
+        return taskRepository.findByProjectId(projectId);
     }
 }
