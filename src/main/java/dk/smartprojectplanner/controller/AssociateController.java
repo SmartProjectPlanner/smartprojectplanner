@@ -39,7 +39,7 @@ public class AssociateController {
     /**
      * Shows all associates
      * @param session the session holding the id of the logged in project manager
-     * @param model
+     * @param model the model used by the page
      * @return redirection to login site if not logged in, else returns associates page
      */
     @GetMapping("/associates")
