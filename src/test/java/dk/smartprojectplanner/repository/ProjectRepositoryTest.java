@@ -123,5 +123,30 @@ class ProjectRepositoryTest {
         assertThat(updated.getStartDate()).isEqualTo(LocalDate.of(2027, 12, 11));
         assertThat(updated.getDeadline()).isEqualTo(LocalDate.of(2027, 06, 11));
 
+    /**
+     * A project can be deleted by the project manager who owns it
+     */
+    @Test void delete_projectOwnedByManager_deletesProject(){
+        projectRepository.save(newProject(1));
+        int projectId = projectRepository.findByProjectManagerId(1).getFirst().getId();
+
+        int deletedRows = projectRepository.delete(projectId, 1);
+
+        assertThat(deletedRows).isEqualTo(1);
+        assertThat(projectRepository.findById(projectId)).isNull();
+    }
+
+    /**
+     * A project manager cannot delete a project owned by another project manager
+     */
+    @Test
+    void delete_projectOwnedByOtherManager_doesNotDeleteProject(){
+        projectRepository.save(newProject(1));
+        int projectId = projectRepository.findByProjectManagerId(1).get(0).getId();
+
+        int deletedRows = projectRepository.delete(projectId, 2);
+
+        assertThat(deletedRows).isZero();
+        assertThat(projectRepository.findById(projectId)).isNotNull();
     }
 }

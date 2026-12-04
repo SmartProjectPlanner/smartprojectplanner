@@ -2,6 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,14 +19,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final TaskService taskService;
 
     /**
      * Creates the controller
      *
-     * @param projectService the service used to create projects
+     * @param projectService    the service used to create projects
+     * @param taskService       the service used to find the tasks of a project
      */
-    public ProjectController(ProjectService projectService) {
+    public ProjectController(ProjectService projectService, TaskService taskService) {
         this.projectService = projectService;
+        this.taskService = taskService;
     }
 
     /**
@@ -135,6 +139,7 @@ public class ProjectController {
             Project project = projectService.getProjectById(id, projectManagerId);
 
             model.addAttribute("project", project);
+            model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
