@@ -22,13 +22,6 @@
 <a th:href="@{/associates/create}" class="button">Create Associate</a>
 
 <table>
-    <thead>
-    <tr>
-        <th>Name</th>
-        <th>Email</th>
-        <th>Working Hours Per Day</th>
-    </tr>
-    </thead>
 
     <section class="associate-list">
         <p th:if="${#lists.isEmpty(associates)}">You have no associates yet.</p>
