@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"
+xmlns:th="http://www.thymeleaf.org"
+>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Edit project Form</title>
+</head>
+
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}" class="navbar-button"> Dashboard </a>
+    <a th:href="@{/project}" class="navbar-button"> Projects </a>
+    <a th:href="@{/associates}" class="navbar-button"> Associates </a>
+</nav>
+
+<form th:action="@{/logout}" method="post">
+    <button type="submit" class="navbar-button"> Logout </button>
+</form>
+
+<h1> Edit your project </h1>
+
+<form th:action="@{/editedProject}" th:object="${editProject}" method="post">
+    <p th:if="${error}" th:text="${error}" class="error"></p>
+
+    <input type="hidden" th:field="*{id}">
+
+    <label for="1"> Title </label>
+    <input id="1" th:field="*{title}" type="text" required>
+    <br>
+    <label for="2"> Description </label>
+    <textarea id="2" th:field="*{description}" required> </textarea>
+    <br>
+    <label for="3"> Startdate </label>
+    <input id="3" th:field="*{startDate}" type="date" required>
+    <br>
+    <label for="4"> Deadline </label>
+    <input id="4" th:field="*{deadline}" type="date" required>
+    <button type="submit"> Confirm changes </button>
+</form>
+
+
+</body>
+
+<Footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+    <p>Email: smp@servicedesk.com </p>
+    <p>Phone: +45 00 00 00 00 </p>
+</Footer>
+
+</html>

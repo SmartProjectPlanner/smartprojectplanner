@@ -40,8 +40,9 @@
         <span th:text="${project.endDate}">2026-12-31</span>
     </p>
 
-    <a th:href="@{/projects/{id}/edit(id=${project.id})}">
-        Edit Project
+
+    <a th:href="@{/editForm/{id}(id=${project.id})}">
+        Edit your current project
     </a>
 
     <form th:action="@{/projects/{id}/delete(id=${project.id})}"

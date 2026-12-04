@@ -127,4 +127,28 @@ class ProjectRepositoryTest {
         assertThat(deletedRows).isZero();
         assertThat(projectRepository.findById(projectId)).isNotNull();
     }
+
+    @Test
+    void updateProject() {
+        Project project = new Project(1,33,"Skolavning", "Rigtig seje sko", LocalDate.of(2026,12,29), LocalDate.of(2026, 12, 1),
+                LocalDate.of(2027, 01, 01), "sharetoken");
+        projectRepository.save(project);
+
+        project.setTitle("Lagkagen");
+        project.setDescription("Smager meget sødt");
+        project.setDeadline(LocalDate.of(2027, 06, 11));
+        project.setStartDate(LocalDate.of(2027, 12, 11));
+
+
+        int rows = projectRepository.update(project, 33);
+        Project updated = projectRepository.findById(1);
+        assertThat(rows).isEqualTo(1);
+        assertThat(updated.getProjectManagerId()).isEqualTo(33);
+        assertThat(updated.getId()).isEqualTo(1);
+        assertThat(updated.getTitle()).isEqualTo("Lagkagen");
+        assertThat(updated.getDescription()).isEqualTo("Smager meget sødt");
+        assertThat(updated.getStartDate()).isEqualTo(LocalDate.of(2027, 12, 11));
+        assertThat(updated.getDeadline()).isEqualTo(LocalDate.of(2027, 06, 11));
+
+    }
 }

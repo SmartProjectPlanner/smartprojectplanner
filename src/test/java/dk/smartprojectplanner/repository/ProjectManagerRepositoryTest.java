@@ -23,11 +23,11 @@ public class ProjectManagerRepositoryTest {
     // Have to create 2 users or more
     @Test
     void saveRegisteredProjectManagerAndFindById() {
-        ProjectManager newProjectManager = new ProjectManager(3,"Test Manager", "sdsdds@test.dk", "test123");
+        ProjectManager newProjectManager = new ProjectManager(34,"Test Manager", "sdsdds@test.dk", "test123");
 
         projectManagerRepository.save(newProjectManager, "hashedPassword");
 
-        ProjectManager found = projectManagerRepository.findById(3);
+        ProjectManager found = projectManagerRepository.findById(34);
 
         assertThat(found).isNotNull();
         assertThat(found.getName()).isEqualTo("Test Manager");

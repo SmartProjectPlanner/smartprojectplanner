@@ -95,3 +95,4 @@ CREATE TABLE subtask_associate(
 
 INSERT INTO project_manager (id, name, email, password) VALUES (1, 'Test Manager', 'test@test.dk', 'test123');
 INSERT INTO project_manager (id, name, email, password) VALUES (2, 'Anden Manager', 'anden@test.dk', 'test123');
+INSERT INTO project_manager (id, name, email, password) VALUES (33, 'Tredje Manager', 'tredje@test.dk', 'test123');
