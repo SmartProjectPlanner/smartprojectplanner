@@ -36,6 +36,12 @@ public class AssociateController {
         return session.getAttribute("userId") != null;
     }
 
+    /**
+     * Shows all associates
+     * @param session the session holding the id of the logged in project manager
+     * @param model
+     * @return redirection to login site if not logged in, else returns associates page
+     */
     @GetMapping("/associates")
     public String showAssociates(HttpSession session, Model model) {
         if (!isLoggedIn(session)) {
@@ -55,6 +61,12 @@ public class AssociateController {
         return "associates";
     }
 
+    /**
+     * Shows empty form to create associate
+     * @param session the session holding the id of the logged in project manager
+     * @param model the model used by the page
+     * @return redirection to login page if not logged in, else returns create-associate page
+     */
     @GetMapping("/associates/create")
     public String showCreateForm(HttpSession session, Model model) {
         if (!isLoggedIn(session)) {
@@ -66,6 +78,15 @@ public class AssociateController {
 
     }
 
+    /**
+     * Creates an associate on the create-associate page
+     * @param associate the associate filled by the user
+     * @param session the session holding the id of the logged in project manager
+     * @param redirectAttributes used to send an error message to the project page
+     * @param model the model used by the page
+     * @return redirect to the login page if not logged in, else return redirected associates page,
+     *  - unless exception is caught, then returns create-associate page
+     */
     @PostMapping("/associates/create")
     public String createAssociate(@ModelAttribute Associate associate, HttpSession session, RedirectAttributes redirectAttributes, Model model) {
         if (!isLoggedIn(session)) {
@@ -82,6 +103,15 @@ public class AssociateController {
         }
     }
 
+    /**
+     * Shows a specific associate
+     * @param id the id of the associate, used for the redirect
+     * @param session the session holding the id of the logged in project manager
+     * @param model the model used by the page
+     * @param redirectAttributes used to send an error message to the project page
+     * @return redirect to the login page if not logged in, if logged in return associate-details page
+     *  - unless exception is caught then return associates page
+     */
     @GetMapping("/associates/{id}")
     public String showAssociate(@PathVariable int id, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         if (!isLoggedIn(session)) {
@@ -97,6 +127,15 @@ public class AssociateController {
         }
     }
 
+    /**
+     * Shows the specific users edit-form
+     * @param id the id of the associate, used for the redirect
+     * @param session the session holding the id of the logged in project manager
+     * @param model the model used by the page
+     * @param redirectAttributes used to send an error message to the project page
+     * @return redirect to the login page if not logged in, if logged in return edit-associate page,
+     *  - unless exception is caught, then redirect to associates page
+     */
     @GetMapping("/associates/{id}/edit")
     public String showEditForm(@PathVariable int id, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         if (!isLoggedIn(session)) {
@@ -112,6 +151,16 @@ public class AssociateController {
         }
     }
 
+    /**
+     * Updates a specific user
+     * @param id the id of the associate, used for the redirect
+     * @param associate the associate filled by the user
+     * @param session the session holding the id of the logged in project manager
+     * @param model the model used by the page
+     * @param redirectAttributes used to send an error message to the project page
+     * @return redirect to the login page if not logged in, if logged in return associates page,
+     *  - unless exception is caught, then redirect to edit-associate page
+     */
     @PostMapping("/associates/{id}/edit")
     public String updateAssociate(@PathVariable int id, @ModelAttribute Associate associate, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         if (!isLoggedIn(session)) {
@@ -130,6 +179,13 @@ public class AssociateController {
         }
     }
 
+    /**
+     * Deletes a specific associate
+     * @param id the id of the associate, used for the redirect
+     * @param session the session holding the id of the logged in project manager
+     * @param redirectAttributes used to send an error message to the project page
+     * @return redirect to the login page if not logged in, if logged in return associates page,
+     */
         @PostMapping("/associates/{id}/delete")
         public String deleteAssociate(@PathVariable int id, HttpSession session, RedirectAttributes redirectAttributes) {
             if (!isLoggedIn(session)) {
