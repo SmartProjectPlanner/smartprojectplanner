@@ -139,7 +139,7 @@ public class ProjectController {
             Project project = projectService.getProjectById(id, projectManagerId);
 
             model.addAttribute("project", project);
-            model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
+            model.addAttribute("tasks", taskService.getTasksForProject(id, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
