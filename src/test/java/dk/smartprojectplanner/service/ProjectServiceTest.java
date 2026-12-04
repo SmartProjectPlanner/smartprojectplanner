@@ -13,8 +13,7 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 
 /**
@@ -159,4 +158,159 @@ class ProjectServiceTest {
         assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
+
+    /**
+     * A project is deleted when the repository returns one deleted row
+     */
+    @Test
+    void delete_existingProject_deletesProject() {
+        when(projectRepository.delete(10, 1)).thenReturn(1);
+
+        projectService.delete(10, 1);
+
+        verify(projectRepository).delete(10, 1);
+    }
+
+    /**
+     * An unknown project causes an exception when no row is deleted
+     */
+    @Test
+    void delete_unknownProject_throwsException(){
+        when(projectRepository.delete(677, 1)).thenReturn(0);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> projectService.delete(677, 1)
+        );
+
+        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        verify(projectRepository).delete(677, 1);
+    }
+
+    /**
+     * A project is returned when it belongs to the project manager
+     */
+    @Test
+    void getProject_projectOwnedByManager_returnsProject(){
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findById(10)).thenReturn(project);
+
+        Project result = projectService.getProjectById(10, 1);
+
+        assertEquals(project, result);
+        verify(projectRepository).findById(10);
+    }
+
+    /**
+     * An unknown project causes an exception
+     */
+    @Test
+    void getProject_unknownProject_throwsException(){
+        when(projectRepository.findById(677)).thenReturn(null);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> projectService.getProjectById(677, 1)
+                );
+
+        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        verify(projectRepository).findById(677);
+    }
+
+    /**
+     * A project manager cannot get a project owned by another project manager
+     */
+    @Test
+    void getProject_projectOwnedByOtherManager_throwsException(){
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findById(10)).thenReturn(project);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> projectService.getProjectById(10, 2)
+                );
+
+        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        verify(projectRepository).findById(10);
+    }
+
+    @Test
+    void updateProject_titleIsBlankOrNull_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setTitle("");
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Titel skal være udfyldt.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_titleLengthTooLong_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setTitle("t".repeat(101));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Titlen må højst være 100 tegn.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_descriptionTooLong_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setDescription("t".repeat(251));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Beskrivelsen må højst være 250 tegn.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_startDateNull_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setStartDate(null);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Startdato skal være udfyldt.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_deadlineNull_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setDeadline(null);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Deadline skal være udfyldt.", e.getMessage());
+        verify(projectRepository,never()).save(any(Project.class));
+    }
+
+    @Test
+    void updateProject_deadlineBeforeStartDate_throwsAndDoesNotSave() {
+        Project project = validProject();
+        project.setStartDate(LocalDate.of(2026, 12, 12));
+        project.setDeadline(LocalDate.of(2026, 1, 1));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.updateProject(project, 1));
+
+        assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
+        verify(projectRepository, never()).save(any(Project.class));
+    }
+
 }

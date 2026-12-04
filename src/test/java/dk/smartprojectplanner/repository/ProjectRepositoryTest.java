@@ -100,4 +100,55 @@ class ProjectRepositoryTest {
     void findById_unknownId_returnsNull() {
         assertThat(projectRepository.findById(9999)).isNull();
     }
+
+    /**
+     * A project can be deleted by the project manager who owns it
+     */
+    @Test void delete_projectOwnedByManager_deletesProject(){
+        projectRepository.save(newProject(1));
+        int projectId = projectRepository.findByProjectManagerId(1).getFirst().getId();
+
+        int deletedRows = projectRepository.delete(projectId, 1);
+
+        assertThat(deletedRows).isEqualTo(1);
+        assertThat(projectRepository.findById(projectId)).isNull();
+    }
+
+    /**
+     * A project manager cannot delete a project owned by another project manager
+     */
+    @Test
+    void delete_projectOwnedByOtherManager_doesNotDeleteProject(){
+        projectRepository.save(newProject(1));
+        int projectId = projectRepository.findByProjectManagerId(1).get(0).getId();
+
+        int deletedRows = projectRepository.delete(projectId, 2);
+
+        assertThat(deletedRows).isZero();
+        assertThat(projectRepository.findById(projectId)).isNotNull();
+    }
+
+    @Test
+    void updateProject() {
+        Project project = new Project(1,33,"Skolavning", "Rigtig seje sko", LocalDate.of(2026,12,29), LocalDate.of(2026, 12, 1),
+                LocalDate.of(2027, 01, 01), "sharetoken");
+        projectRepository.save(project);
+
+        project.setTitle("Lagkagen");
+        project.setDescription("Smager meget sødt");
+        project.setDeadline(LocalDate.of(2027, 06, 11));
+        project.setStartDate(LocalDate.of(2027, 12, 11));
+
+
+        int rows = projectRepository.update(project, 33);
+        Project updated = projectRepository.findById(1);
+        assertThat(rows).isEqualTo(1);
+        assertThat(updated.getProjectManagerId()).isEqualTo(33);
+        assertThat(updated.getId()).isEqualTo(1);
+        assertThat(updated.getTitle()).isEqualTo("Lagkagen");
+        assertThat(updated.getDescription()).isEqualTo("Smager meget sødt");
+        assertThat(updated.getStartDate()).isEqualTo(LocalDate.of(2027, 12, 11));
+        assertThat(updated.getDeadline()).isEqualTo(LocalDate.of(2027, 06, 11));
+
+    }
 }

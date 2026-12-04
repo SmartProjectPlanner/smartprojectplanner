@@ -1,13 +1,16 @@
 package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,6 +31,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private ProjectService projectService;
+
+    @MockitoBean
+    private TaskService taskService;
 
     /**
      * GET /projects/create shows the create project form with an empty project in the model.
@@ -102,7 +108,7 @@ class ProjectControllerTest {
     /**
      * GET /dashboard shows the dashboard with the projects of the logged in project manager.
      *
-     * @throws Exception
+     * @throws Exception if the request fails
      */
     @Test
     void showDashboard_returnsDashboardViewWithProjects() throws Exception {
@@ -114,6 +120,11 @@ class ProjectControllerTest {
                 .andExpect(model().attributeExists("projects"));
     }
 
+    /**
+     * Tests that the project list view is displayed with projects
+     * belonging to the logged in project manager
+     * @throws Exception if the request fails
+     */
     @Test
     void showProjects_returnsProjectsViewWithProjects() throws Exception {
         when(projectService.getProjectsForManager(1)).thenReturn(List.of(new Project()));
@@ -127,4 +138,132 @@ class ProjectControllerTest {
         ArgumentCaptor<Integer> captor = ArgumentCaptor.forClass(Integer.class);
         verify(projectService).getProjectsForManager(captor.capture());
     }
+
+    @Test
+    void showEditForm() throws Exception{
+        when(projectService.getProjectById(2, 2)).thenReturn(new Project());
+
+        mockMvc.perform(get("/editForm/{id}", 2).sessionAttr("userId", 2))
+                .andExpect(status().isOk())
+                .andExpect(view().name("editProjectForm"))
+                .andExpect(model().attributeExists("editProject"));
+
+         verify(projectService).getProjectById(2,2);
+    }
+
+    @Test
+    void updateproject() throws Exception {
+        mockMvc.perform(post("/editedProject")
+                .sessionAttr("userId", 3)
+                        .param("id", "1")
+                .param("title", "Hello")
+                .param("startDate", "2028-12-03")
+                .param("deadline", "2029-05-11"))
+                .andExpect(redirectedUrl("/projects/1"));
+
+        ArgumentCaptor<Project> captor = ArgumentCaptor.forClass(Project.class);
+        ArgumentCaptor<Integer> projectManagerId = ArgumentCaptor.forClass(Integer.class);
+        verify(projectService).updateProject(captor.capture(), projectManagerId.capture());
+
+        Project saved = captor.getValue();
+        assertEquals(3, projectManagerId.getValue());
+        assertEquals(1, saved.getId());
+        assertEquals("Hello", saved.getTitle());
+        assertEquals(LocalDate.parse("2028-12-03"), saved.getStartDate());
+        assertEquals(LocalDate.parse("2029-05-11"), saved.getDeadline());
+    }
+
+
+    /**
+     * Tests that an existing project is displayed with the correct project model attribute
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_existingProject_returnsProjectView() throws Exception{
+        Project project = new Project();
+
+        when(projectService.getProjectById(10, 1)).thenReturn(project);
+
+        mockMvc.perform(get("/projects/10")
+                .sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attribute("project", project));
+
+        verify(projectService).getProjectById(10, 1);
+    }
+
+    /**
+     * Tets that requesting an unknown project redirects to the dashboard with an error message
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_unkownProject_redirectsWithErrorMessage() throws Exception{
+        when(projectService.getProjectById(10, 1))
+                .thenThrow(new IllegalArgumentException(
+                        "Projektet blev ikke fundet."
+                ));
+
+        mockMvc.perform(get("/projects/10")
+                .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("error", "Projektet blev ikke fundet."));
+
+        verify(projectService).getProjectById(10, 1);
+    }
+
+    /**
+     * Tests that deleting an existing project redirects to the dashboard with a success message
+     * @throws Exception if the request fails
+     */
+    @Test
+    void deleteProject_existingProject_redirectsWithSuccessMessage()
+        throws Exception{
+
+        mockMvc.perform(post("/projects/10/delete")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("successMessage", "Projektet er slettet."));
+
+        verify(projectService).delete(10, 1);
+    }
+
+    /**
+     * Tests that deleting an uknown project redirects to the dashboard with an error message
+     * @throws Exception if the request fails
+     */
+    @Test
+    void deleteProject_unknownProject_redirectsWithErrorMessage()
+        throws Exception{
+
+        doThrow(new IllegalArgumentException("Projektet blev ikke fundet."))
+                .when(projectService).delete(10, 1);
+
+        mockMvc.perform(post("/projects/10/delete")
+                .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("error", "Projektet blev ikke fundet."));
+
+        verify(projectService).delete(10, 1);
+    }
+    /**
+     * GET /projects/{projectId} shows the project page with the project and its tasks.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_ownProject_returnsProjectViewWithProjectAndTask() throws Exception {
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(new Task()));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attributeExists("project"))
+                .andExpect(model().attributeExists("tasks"));
+    }
 }
+
