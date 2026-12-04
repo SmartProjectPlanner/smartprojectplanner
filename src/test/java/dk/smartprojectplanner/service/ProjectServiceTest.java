@@ -13,8 +13,7 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 
 /**
@@ -158,6 +157,87 @@ class ProjectServiceTest {
 
         assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
+    }
+
+    /**
+     * A project is deleted when the repository returns one deleted row
+     */
+    @Test
+    void delete_existingProject_deletesProject() {
+        when(projectRepository.delete(10, 1)).thenReturn(1);
+
+        projectService.delete(10, 1);
+
+        verify(projectRepository).delete(10, 1);
+    }
+
+    /**
+     * An unknown project causes an exception when no row is deleted
+     */
+    @Test
+    void delete_unknownProject_throwsException(){
+        when(projectRepository.delete(677, 1)).thenReturn(0);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> projectService.delete(677, 1)
+        );
+
+        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        verify(projectRepository).delete(677, 1);
+    }
+
+    /**
+     * A project is returned when it belongs to the project manager
+     */
+    @Test
+    void getProject_projectOwnedByManager_returnsProject(){
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findById(10)).thenReturn(project);
+
+        Project result = projectService.getProjectById(10, 1);
+
+        assertEquals(project, result);
+        verify(projectRepository).findById(10);
+    }
+
+    /**
+     * An unknown project causes an exception
+     */
+    @Test
+    void getProject_unknownProject_throwsException(){
+        when(projectRepository.findById(677)).thenReturn(null);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> projectService.getProjectById(677, 1)
+                );
+
+        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        verify(projectRepository).findById(677);
+    }
+
+    /**
+     * A project manager cannot get a project owned by another project manager
+     */
+    @Test
+    void getProject_projectOwnedByOtherManager_throwsException(){
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findById(10)).thenReturn(project);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> projectService.getProjectById(10, 2)
+                );
+
+        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        verify(projectRepository).findById(10);
     }
 
     @Test

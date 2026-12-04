@@ -2,6 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,14 +19,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final TaskService taskService;
 
     /**
      * Creates the controller
      *
-     * @param projectService the service used to create projects
+     * @param projectService    the service used to create projects
+     * @param taskService       the service used to find the tasks of a project
      */
-    public ProjectController(ProjectService projectService) {
+    public ProjectController(ProjectService projectService, TaskService taskService) {
         this.projectService = projectService;
+        this.taskService = taskService;
     }
 
     /**
@@ -116,25 +120,28 @@ public class ProjectController {
     }
 
     /**
-     * Shows a project belonging to the logged in project manager
-     * @param id the id of the project to show
+     * Shows a project belonging to the logged in project manager.
+     * The tasks of the project are added to the model.
+     *
+     * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
      * @param model the model used by the page
      * @param redirectAttributes attributes used for messages after redirecting
      * @return the project page for the requested project
      * or a redirect to the dashboard if the project does not exist
      */
-    @GetMapping("/projects/{id}")
+    @GetMapping("/projects/{projectId}")
     public String showProject(
-            @PathVariable int id,
+            @PathVariable int projectId,
             HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
         int projectManagerId = (int) session.getAttribute("userId");
         try {
-            Project project = projectService.getProjectById(id, projectManagerId);
+            Project project = projectService.getProjectById(projectId, projectManagerId);
 
             model.addAttribute("project", project);
+            model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

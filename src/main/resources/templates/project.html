@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Project</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
 
@@ -23,7 +24,7 @@
 
     <h1 th:text="${project.title}">Project Title</h1>
 
-    <p th:text="${project.description}">Project description</p>
+    <p th:text="${project.description}">Project Description</p>
 
     <p>
         Start:
@@ -50,6 +51,92 @@
 
         <button type="submit">Delete Project</button>
     </form>
+
+    <h2>Opgaver</h2>
+
+    <p th:if="${error}" th:text="${error}" class="error"></p>
+
+    <button type="button" class="button"
+            onclick="document.getElementById('create-task-dialog').showModal()">Create Task</button>
+
+    <dialog id="create-task-dialog">
+        <h3>Create Task</h3>
+        <form th:action="@{/projects/{id}/tasks(id=${project.id})}" method="post">
+            <label>Title
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+            <label>Description
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label>Time Estimate (hours)
+                <input type="number" name="timeEstimate" step="0.01" min="0.01" max="99999.99" required>
+            </label>
+            <label>Start date
+                <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <button type="submit" class="button">Opret</button>
+            <button type="button" onclick="this.closest('dialog').close()">Annuller</button>
+        </form>
+    </dialog>
+
+    <p th:if="${#lists.isEmpty(tasks)}">There is no tasks yet.</p>
+
+    <table th:unless="${#lists.isEmpty(tasks)}">
+        <thead>
+        <tr>
+            <th>Title</th>
+            <th>Hours</th>
+            <th>Start</th>
+            <th>Done</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="task : ${tasks}">
+            <td th:text="${task.title}">Titel</td>
+            <td th:text="${task.timeEstimate}">8.0</td>
+            <td th:text="${task.startDate}">2026-12-15</td>
+            <td th:text="${task.done} ? 'Ja' : 'Nej'">Nej</td>
+            <td>
+                <button type="button"
+                        th:onclick="|document.getElementById('edit-task-${task.id}').showModal()|">Edit</button>
+
+                <form th:action="@{/projects/{pid}/tasks/{tid}/delete(pid=${project.id}, tid=${task.id})}"
+                      method="post"
+                      onsubmit="return confirm('Are you sure, that you want to delete the task?');">
+                    <button type="submit">Slet</button>
+                </form>
+
+                <dialog th:id="'edit-task-' + ${task.id}">
+                    <h3>Edit Task</h3>
+                    <form th:action="@{/projects/{pid}/tasks/{tid}/update(pid=${project.id}, tid=${task.id})}"
+                          method="post">
+                        <input type="hidden" name="subprojectId" th:value="${task.subprojectId}">
+                        <label>Title
+                            <input type="text" name="title" th:value="${task.title}" maxlength="100" required>
+                        </label>
+                        <label>Description
+                            <textarea name="description" maxlength="250" th:text="${task.description}"></textarea>
+                        </label>
+                        <label>Time Estimate (hours)
+                            <input type="number" name="timeEstimate" th:value="${task.timeEstimate}"
+                                   step="0.01" min="0.01" max="99999.99" required>
+                        </label>
+                        <label>Start date
+                            <input type="date" name="startDate" th:value="${task.startDate}"
+                                   th:min="${project.startDate}" th:max="${project.deadline}" required>
+                        </label>
+                        <label>
+                            <input type="checkbox" name="done" th:checked="${task.done}"> Done
+                        </label>
+                        <button type="submit" class="button">Save</button>
+                        <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+                    </form>
+                </dialog>
+            </td>
+        </tr>
+        </tbody>
+    </table>
 
 </main>
 <footer class="footer">
