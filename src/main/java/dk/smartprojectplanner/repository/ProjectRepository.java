@@ -1,6 +1,5 @@
 package dk.smartprojectplanner.repository;
 
-import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
