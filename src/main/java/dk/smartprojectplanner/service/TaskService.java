@@ -83,12 +83,11 @@ public class TaskService {
      * @throws IllegalArgumentException if the project does not exist or belong to someone else
      */
     private Project getOwnedProject(int projectId, int projectManagerId) {
-        Project project = projectRepository.findById(projectId);
-        if (project == null) {
-            throw new IllegalArgumentException("Projektet findes ikke.");
-        }
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new IllegalArgumentException("The project does not exist."));
+
         if (project.getProjectManagerId() != projectManagerId) {
-            throw new IllegalArgumentException("Du har ikke adgang til projektet.");
+            throw new IllegalArgumentException("You do not have access to the project.");
         }
         return project;
     }

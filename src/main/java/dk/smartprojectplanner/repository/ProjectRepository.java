@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Data access for the project table, using JdbcTemplate.
@@ -53,15 +54,18 @@ public class ProjectRepository {
      * Finds a project in the database by id.
      *
      * @param   id the id of the project
-     * @return  the project with that id, or null if no project has that id
+     * @return  the project with that id, or an empty Optional if no project belongs to that id
      */
-    public Project findById(int id) {
+    public Optional<Project> findById(int id) {
         String sql = "SELECT * FROM project WHERE id = ?";
-        try {
-            return jdbcTemplate.queryForObject(sql, new BeanPropertyRowMapper<>(Project.class), id);
-        } catch (Exception e) {
-            return null;
-        }
+
+        List<Project> projects = jdbcTemplate.query(
+                sql,
+                new BeanPropertyRowMapper<>(Project.class),
+                id
+        );
+
+        return projects.stream().findFirst();
     }
 
     /**
