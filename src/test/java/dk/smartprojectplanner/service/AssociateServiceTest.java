@@ -36,7 +36,7 @@ class AssociateServiceTest {
         Associate associate = new Associate();
         associate.setName("Valid Valdemar");
         associate.setEmail("VV@spp.dk");
-        associate.setWorkingHoursPerDay(8);
+        associate.setWorkingHoursPerDay(8.0);
         return associate;
     }
 
@@ -45,7 +45,7 @@ class AssociateServiceTest {
         Associate associate = new Associate();
         associate.setName("Tester Torsten");
         associate.setEmail("TT@spp.dk");
-        associate.setWorkingHoursPerDay(8);
+        associate.setWorkingHoursPerDay(8.0);
         return associate;
     }
 
@@ -59,7 +59,7 @@ class AssociateServiceTest {
 
         //Creates associate object and sets workingHoursPerDay = 0
         Associate associate = validAssociate();
-        associate.setWorkingHoursPerDay(0);
+        associate.setWorkingHoursPerDay(0.0);
 
         //Asserts that an IllegalArgumentException is thrown
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
@@ -352,7 +352,7 @@ class AssociateServiceTest {
         assertThat(found.getId()).isEqualTo(1);
         assertThat(found.getName()).isEqualTo("Valid Valdemar");
         assertThat(found.getEmail()).isEqualTo("VV@spp.dk");
-        assertThat(found.getWorkingHoursPerDay()).isEqualTo(8);
+        assertThat(found.getWorkingHoursPerDay()).isEqualTo(8.0);
 
         //Verify's that repository's method findById(1) is called correctly
         verify(associateRepository).findById(1);
@@ -406,7 +406,7 @@ class AssociateServiceTest {
         //Sets new values to attributes
         associate.setName("Ny Valdemar");
         associate.setEmail("Nyvaldemar@spp.dk");
-        associate.setWorkingHoursPerDay(6);
+        associate.setWorkingHoursPerDay(6.0);
 
         //Calls updateAssociate from AssociateService to our created associate
         associateService.updateAssociate(associate);
@@ -419,7 +419,7 @@ class AssociateServiceTest {
         //Asserts what we expect the values to be
         assertThat(associate.getName()).isEqualTo("Ny Valdemar");
         assertThat(associate.getEmail()).isEqualTo("Nyvaldemar@spp.dk");
-        assertThat(associate.getWorkingHoursPerDay()).isEqualTo(6);
+        assertThat(associate.getWorkingHoursPerDay()).isEqualTo(6.0);
     }
 
     /**
@@ -500,7 +500,7 @@ class AssociateServiceTest {
         //Creates associate oject and sets id = 1 and workingHoursPerDay = 9
         Associate associate = validAssociate();
         associate.setId(1);
-        associate.setWorkingHoursPerDay(9);
+        associate.setWorkingHoursPerDay(9.0);
 
         //When repository's findById method is called return an Optional of our associate object
         when(associateRepository.findById(1))

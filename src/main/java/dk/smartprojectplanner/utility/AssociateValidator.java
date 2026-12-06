@@ -32,10 +32,10 @@ public class AssociateValidator {
         //Her bruger vi emailValidatoreren metode validate() til at sende fejlbeskeder hvis email er null, blank & ikke følger vores regex.
         emailValidator.validate(associate.getEmail());
 
-        double workingHoursPerDay = associate.getWorkingHoursPerDay();
+        Double workingHoursPerDay = associate.getWorkingHoursPerDay();
 
         //Tjekker om workingHoursPerDay er større end 0 og ikke er over 8.
-        if (workingHoursPerDay <= 0 || workingHoursPerDay > 8) {
+        if (workingHoursPerDay == null || workingHoursPerDay <= 0 || workingHoursPerDay > 8) {
             throw new IllegalArgumentException(
                     "Associates working hours per day must be greater than 0 and cannot exceed 8 hours per day."
             );

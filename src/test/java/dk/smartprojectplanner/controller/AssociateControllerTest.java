@@ -51,7 +51,7 @@ class AssociateControllerTest {
         Associate associate = new Associate();
         associate.setName("Valid Valdemar");
         associate.setEmail("VV@spp.dk");
-        associate.setWorkingHoursPerDay(8);
+        associate.setWorkingHoursPerDay(8.0);
         return associate;
     }
 
@@ -60,7 +60,7 @@ class AssociateControllerTest {
         Associate associate = new Associate();
         associate.setName("Tester Torsten");
         associate.setEmail("TT@spp.dk");
-        associate.setWorkingHoursPerDay(8);
+        associate.setWorkingHoursPerDay(8.0);
         return associate;
     }
 

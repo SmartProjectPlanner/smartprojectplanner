@@ -34,7 +34,7 @@ class AssociateRepositoryTest {
         Associate associate = new Associate();
         associate.setName("Hansi Testmann");
         associate.setEmail("Hansitestmann@spp.com");
-        associate.setWorkingHoursPerDay(5);
+        associate.setWorkingHoursPerDay(5.0);
         return associate;
     }
 
@@ -56,7 +56,7 @@ class AssociateRepositoryTest {
         assertThat(found2.get().getId()).isEqualTo(2);
         assertThat(found2.get().getName()).isEqualTo("Hansi Testmann");
         assertThat(found2.get().getEmail()).isEqualTo("Hansitestmann@spp.com");
-        assertThat(found2.get().getWorkingHoursPerDay()).isEqualTo(5);
+        assertThat(found2.get().getWorkingHoursPerDay()).isEqualTo(5.0);
     }
 
 
@@ -79,7 +79,7 @@ class AssociateRepositoryTest {
         assertThat(found2.get().getId()).isEqualTo(2);
         assertThat(found2.get().getName()).isEqualTo("Hansi Testmann");
         assertThat(found2.get().getEmail()).isEqualTo("Hansitestmann@spp.com");
-        assertThat(found2.get().getWorkingHoursPerDay()).isEqualTo(5);
+        assertThat(found2.get().getWorkingHoursPerDay()).isEqualTo(5.0);
     }
 
     @Test
@@ -105,7 +105,7 @@ class AssociateRepositoryTest {
 
         saved.setName("Ny Hans");
         saved.setEmail("Nyhans@spp.dk");
-        saved.setWorkingHoursPerDay(6);
+        saved.setWorkingHoursPerDay(6.0);
 
         associateRepository.update(saved);
 
@@ -114,7 +114,7 @@ class AssociateRepositoryTest {
         assertThat(found).isNotEmpty();
         assertThat(found.get().getName()).isEqualTo("Ny Hans");
         assertThat(found.get().getEmail()).isEqualTo("Nyhans@spp.dk");
-        assertThat(found.get().getWorkingHoursPerDay()).isEqualTo(6);
+        assertThat(found.get().getWorkingHoursPerDay()).isEqualTo(6.0);
     }
 
     @Test
