@@ -33,7 +33,7 @@ public class EmailValidator {
 
         if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")){
             throw new IllegalArgumentException(
-                    "Invalid email format. Please enter a valid email address.\n Example: villa@giganoob.com");
+                    "Invalid email format. Please enter a valid email address.(Cannot contain æ ø å) \n Example: villa@giganoob.com");
         }
     }
 }
