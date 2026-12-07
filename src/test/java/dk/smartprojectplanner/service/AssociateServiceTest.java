@@ -403,7 +403,7 @@ class AssociateServiceTest {
         updated.setId(1);
         updated.setName("Ny Valdemar");
         updated.setEmail("Nyvaldemar@spp.dk");
-        updated.setWorkingHoursPerDay(6);
+        updated.setWorkingHoursPerDay(6.0);
 
         //Checks if associate with id 1 exists
         when(associateRepository.findById(1)).thenReturn(Optional.of(associate));
