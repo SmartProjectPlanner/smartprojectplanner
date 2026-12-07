@@ -84,9 +84,8 @@ class ProjectRepositoryTest {
         projectRepository.save(newProject(1));
         int id = projectRepository.findByProjectManagerId(1).get(0).getId();
 
-        Project found = projectRepository.findById(id);
+        Project found = projectRepository.findById(id).orElseThrow();
 
-        assertThat(found).isNotNull();
         assertThat(found.getTitle()).isEqualTo("Mit Projekt");
         assertThat(found.getStartDate()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(found.getProjectManagerId()).isEqualTo(1);
@@ -94,11 +93,11 @@ class ProjectRepositoryTest {
     }
 
     /**
-     * An id that does not exist returns null instead of throwing.
+     * An id that does not exist returns an empty Optional.
      */
     @Test
-    void findById_unknownId_returnsNull() {
-        assertThat(projectRepository.findById(9999)).isNull();
+    void findById_unknownId_returnsEmpty() {
+        assertThat(projectRepository.findById(9999)).isEmpty();
     }
 
     /**
@@ -111,7 +110,7 @@ class ProjectRepositoryTest {
         int deletedRows = projectRepository.delete(projectId, 1);
 
         assertThat(deletedRows).isEqualTo(1);
-        assertThat(projectRepository.findById(projectId)).isNull();
+        assertThat(projectRepository.findById(projectId)).isEmpty();
     }
 
     /**
@@ -125,7 +124,7 @@ class ProjectRepositoryTest {
         int deletedRows = projectRepository.delete(projectId, 2);
 
         assertThat(deletedRows).isZero();
-        assertThat(projectRepository.findById(projectId)).isNotNull();
+        assertThat(projectRepository.findById(projectId)).isPresent();
     }
 
     @Test
@@ -141,7 +140,7 @@ class ProjectRepositoryTest {
 
 
         int rows = projectRepository.update(project, 33);
-        Project updated = projectRepository.findById(1);
+        Project updated = projectRepository.findById(1).orElseThrow();
         assertThat(rows).isEqualTo(1);
         assertThat(updated.getProjectManagerId()).isEqualTo(33);
         assertThat(updated.getId()).isEqualTo(1);

@@ -71,7 +71,7 @@ class TaskServiceTest {
     @Test
     void createTask_validTask_savesTask() {
         Task task = validTask();
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         taskService.createTask(task, 1);
 
@@ -85,7 +85,7 @@ class TaskServiceTest {
     void createTask_startOnProjectStart_savesTask() {
         Task task = validTask();
         task.setStartDate(LocalDate.of(2026, 12, 1));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         taskService.createTask(task, 1);
 
@@ -127,11 +127,11 @@ class TaskServiceTest {
     @Test
     void createTask_projectDoesNotExist_throws() {
         Task task = validTask();
-        when(projectRepository.findById(1)).thenReturn(null);
+        when(projectRepository.findById(1)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Projektet findes ikke.");
+                .hasMessage("The project does not exist.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -142,7 +142,7 @@ class TaskServiceTest {
     void createTask_startBeforeProjectStart_throws() {
         Task task = validTask();
         task.setStartDate(LocalDate.of(2026, 11, 30));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -156,11 +156,11 @@ class TaskServiceTest {
     @Test
     void createTask_otherManagersProject_throws() {
         Task task = validTask();
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         assertThatThrownBy(() -> taskService.createTask(task, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Du har ikke adgang til projektet.");
+                .hasMessage("You do not have access to the project.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -171,7 +171,7 @@ class TaskServiceTest {
     void createTask_startAfterDeadline_throws() {
         Task task = validTask();
         task.setStartDate(LocalDate.of(2027, 1, 3));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -194,7 +194,7 @@ class TaskServiceTest {
         task.setId(5);
         task.setTitle("Ny Titel");
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         taskService.updateTask(task, 1);
 
@@ -213,7 +213,7 @@ class TaskServiceTest {
         task.setId(5);
         task.setProjectId(99);
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         taskService.updateTask(task, 1);
 
@@ -246,11 +246,11 @@ class TaskServiceTest {
         Task task = validTask();
         task.setId(5);
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         assertThatThrownBy(() -> taskService.updateTask(task, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Du har ikke adgang til projektet.");
+                .hasMessage("You do not have access to the project.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -264,7 +264,7 @@ class TaskServiceTest {
     void deleteTask_existingId_deletesTask() {
         Task existing = validTask();
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
         when(taskRepository.delete(5)).thenReturn(1);
 
         taskService.deleteTask(5, 1);
@@ -290,11 +290,11 @@ class TaskServiceTest {
     @Test
     void deleteTask_otherManagersProject_throws() {
         when(taskRepository.findById(5)).thenReturn(Optional.of(validTask()));
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         assertThatThrownBy(() -> taskService.deleteTask(5, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Du har ikke adgang til projektet.");
+                .hasMessage("You do not have access to the project.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -306,7 +306,7 @@ class TaskServiceTest {
     @Test
     void getTasksForProject_ownProject_returnsTasks() {
         List<Task> tasks = List.of(validTask());
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
         when(taskRepository.findByProjectId(1)).thenReturn(tasks);
 
         List<Task> result = taskService.getTasksForProject(1, 1);
@@ -320,11 +320,11 @@ class TaskServiceTest {
      */
     @Test
     void getTasksForProject_otherManagersProject_throws() {
-        when(projectRepository.findById(1)).thenReturn(project());
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
         assertThatThrownBy(() -> taskService.getTasksForProject(1, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Du har ikke adgang til projektet.");
+                .hasMessage("You do not have access to the project.");
 
         verify(taskRepository, never()).findByProjectId(anyInt());
     }
