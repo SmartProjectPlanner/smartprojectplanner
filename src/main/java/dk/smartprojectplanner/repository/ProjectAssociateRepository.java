@@ -52,7 +52,7 @@ public class ProjectAssociateRepository {
 
         String sql = "SELECT COUNT(*) FROM project_associate WHERE project_id = ? AND associate_id = ?";
 
-        int count = jdbcTemplate.queryForObject(sql, Integer.class, projectId, associateId);
+        int count = jdbcTemplate.queryForObject(sql, int.class, projectId, associateId);
 
         return count > 0;
     }
