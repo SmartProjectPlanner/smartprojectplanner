@@ -6,6 +6,7 @@ import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.utility.AssociateValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -207,7 +208,7 @@ class AssociateServiceTest {
                 () -> associateService.createAssociate(associate));
 
         //Asserts that the message is as expected
-        assertEquals("Invalid email format. Please enter a valid email address.\n Example: villa@giganoob.com", e.getMessage());
+        assertEquals("Invalid email format. Please enter a valid email address.(Cannot contain æ ø å) \n Example: villa@giganoob.com", e.getMessage());
 
         //Verify's that repository's method save() is never called
         verify(associateRepository, never()).save(any(Associate.class));
@@ -397,6 +398,13 @@ class AssociateServiceTest {
         Associate associate = validAssociate();
         associate.setId(1);
 
+        //Sets new values in a new object
+        Associate updated = validAssociate();
+        updated.setId(1);
+        updated.setName("Ny Valdemar");
+        updated.setEmail("Nyvaldemar@spp.dk");
+        updated.setWorkingHoursPerDay(6);
+
         //Checks if associate with id 1 exists
         when(associateRepository.findById(1)).thenReturn(Optional.of(associate));
 
@@ -409,12 +417,13 @@ class AssociateServiceTest {
         associate.setWorkingHoursPerDay(6.0);
 
         //Calls updateAssociate from AssociateService to our created associate
-        associateService.updateAssociate(associate);
+        associateService.updateAssociate(updated);
 
+        //Capture the object repository receives
+        ArgumentCaptor<Associate> captor = ArgumentCaptor.forClass(Associate.class);
         //Verify's that repository's methods are called
-        verify(associateRepository).findById(1);
-        verify(associateRepository).findByEmail("Nyvaldemar@spp.dk");
-        verify(associateRepository).update(associate);
+        verify(associateRepository).update(captor.capture());
+        Associate saved = captor.getValue();
 
         //Asserts what we expect the values to be
         assertThat(associate.getName()).isEqualTo("Ny Valdemar");

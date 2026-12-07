@@ -85,18 +85,20 @@ public class ProjectService {
     }
 
     /**
-     * Finds a project owned by the inlogged project manager
+     * Finds a project owned by the logged in project manager
      *
      * @param projectId the id of the project
      * @param projectManagerId the id of the project manager who owns the project
      * @return the requested project
-     * @throws IllegalArgumentException if the project id does not exist or doesn't belong to the inlogged project manager
+     * @throws IllegalArgumentException if the project id does not exist or belongs to the logged in project manager
      */
     public Project getProjectById(int projectId, int projectManagerId){
-  Project project = projectRepository.findById(projectId);
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new IllegalArgumentException("The project does not exist."));
 
-        if (project == null || project.getProjectManagerId() != projectManagerId) {
-            throw new IllegalArgumentException("Projektet blev ikke fundet.");
+
+        if (project.getProjectManagerId() != projectManagerId) {
+            throw new IllegalArgumentException("You do not have access to the project.");
         }
         return project;
 
