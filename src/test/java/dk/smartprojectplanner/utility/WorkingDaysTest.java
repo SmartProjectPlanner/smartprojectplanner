@@ -2,6 +2,7 @@ package dk.smartprojectplanner.utility;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 

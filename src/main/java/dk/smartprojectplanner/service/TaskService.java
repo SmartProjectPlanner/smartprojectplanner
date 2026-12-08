@@ -5,8 +5,10 @@ import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -17,6 +19,7 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
+    private final WorkingDays workingDays;
 
 
     /**
@@ -26,10 +29,12 @@ public class TaskService {
      *
      * @param taskRepository    the repository for tasks
      * @param projectRepository the repository for projects
+     * @param workingDays the utility for calculating working days
      */
-    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository) {
+    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository, WorkingDays workingDays) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
+        this.workingDays = workingDays;
     }
 
     /**
@@ -142,4 +147,12 @@ public class TaskService {
         getOwnedProject(projectId, projectManagerId);
         return taskRepository.findByProjectId(projectId);
     }
+
+    public double calculateRequiredDailyHours(Task task, LocalDate relevantEndDate){
+        int availableWorkingDays = workingDays.countDaysBetween(
+                task.getStartDate(), relevantEndDate
+        );
+
+    }
+
 }

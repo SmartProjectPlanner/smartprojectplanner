@@ -1,5 +1,7 @@
 package dk.smartprojectplanner.utility;
 
+import org.springframework.stereotype.Component;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 
@@ -7,6 +9,7 @@ import java.time.LocalDate;
  * Utility methods for calculations regarding working days
  * Working day = monday to friday
  */
+@Component
 public class WorkingDays {
 
     /**
