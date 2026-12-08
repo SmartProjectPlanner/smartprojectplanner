@@ -7,6 +7,8 @@ import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
+import dk.smartprojectplanner.model.Subproject;
+import dk.smartprojectplanner.repository.SubprojectRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,6 +22,7 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
     private final WorkingDays workingDays;
+    private final SubprojectRepository subprojectRepository;
 
 
     /**
@@ -31,10 +34,12 @@ public class TaskService {
      * @param projectRepository the repository for projects
      * @param workingDays the utility for calculating working days
      */
-    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository, WorkingDays workingDays) {
+    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
+                       WorkingDays workingDays, SubprojectRepository subprojectRepository) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.workingDays = workingDays;
+        this.subprojectRepository = subprojectRepository;
     }
 
     /**
@@ -146,6 +151,26 @@ public class TaskService {
     public List<Task> getTasksForProject(int projectId, int projectManagerId) {
         getOwnedProject(projectId, projectManagerId);
         return taskRepository.findByProjectId(projectId);
+    }
+
+    public double calculateRequiredDailyHoursForTask(Task task, int projectManagerId){
+        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
+
+        LocalDate relevantEndDate = project.getDeadline();
+
+        if(task.getSubprojectId() != null){
+            Subproject subproject = subprojectRepository
+                    .findById(task.getSubprojectId())
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("The subproject does not exist."));
+
+            if(subproject.getProjectId() != task.getProjectId()){
+                throw new IllegalArgumentException("The subproject does not belong to the project.");
+            }
+
+            relevantEndDate = subproject.getEndDate();
+        }
+        return calculateRequiredDailyHours(task, relevantEndDate);
     }
 
     /**

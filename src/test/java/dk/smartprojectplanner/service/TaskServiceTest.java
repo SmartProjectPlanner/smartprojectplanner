@@ -34,6 +34,9 @@ class TaskServiceTest {
     @Mock
     private WorkingDays workingDays;
 
+    @Mock
+    private SubprojectRepository subprojectRepository;
+
     @InjectMocks
     private TaskService taskService;
 
@@ -385,5 +388,27 @@ class TaskServiceTest {
         assertThatThrownBy(() -> taskService.calculateRequiredDailyHours(task, relevantEndDate))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("The period must contain at least one working day.");
+    }
+
+    @Test
+    void calculateRequiredDailyHours_directProjectTask_usesProjectDeadline(){
+        Task task = validTask();
+        task.setSubprojectId(null);
+        task.setTimeEstimate(30);
+
+        Project project = project();
+        LocalDate projectDeadline = project.getDeadline();
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(workingDays.countDaysBetween(task.getStartDate(), projectDeadline
+        )).thenReturn(5);
+
+        double result = taskService.calculateRequiredDailyHours(task, 1);
+
+        assertThat(result).isEqualTo(6.0);
+
+        verify(subprojectRepository, never()).findById(anyInt());
     }
 }

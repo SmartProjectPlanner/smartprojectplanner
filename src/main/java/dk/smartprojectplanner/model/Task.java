@@ -88,7 +88,7 @@ public class Task {
     }
 
 
-    //-----Setters-----q
+    //-----Setters-----
 
 
     public void setId(int taskId) {
