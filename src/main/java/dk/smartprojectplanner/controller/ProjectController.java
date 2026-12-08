@@ -2,6 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.SubProjectService;
 import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -20,16 +21,19 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final TaskService taskService;
+    private final SubProjectService subProjectService;
 
     /**
      * Creates the controller
      *
      * @param projectService    the service used to create projects
      * @param taskService       the service used to find the tasks of a project
+     * @param subProjectService the
      */
-    public ProjectController(ProjectService projectService, TaskService taskService) {
+    public ProjectController(ProjectService projectService, TaskService taskService, SubProjectService subProjectService) {
         this.projectService = projectService;
         this.taskService = taskService;
+        this.subProjectService = subProjectService;
     }
 
     /**
@@ -122,6 +126,7 @@ public class ProjectController {
     /**
      * Shows a project belonging to the logged in project manager.
      * The tasks of the project are added to the model.
+     * The subprojects of t the project are added to the model.
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -142,6 +147,7 @@ public class ProjectController {
 
             model.addAttribute("project", project);
             model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
+            model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -177,19 +183,23 @@ public class ProjectController {
      *
      * @param project The object of newly edited project
      * @param session saves users info across multiple HTTP requests
+     * @param model the container that carries information about project from java controller to the thymeleaf html
+     * @param redirectAttributes used when redirecting to pass flash attribute containing success message
+     *                          from this request to projects/ + project.getId() controller request
      * @return redirects user back to their specific project page
      */
     @PostMapping("/editedProject")
-    public String updateProject( @ModelAttribute Project project, HttpSession session, Model model) {
+    public String updateProject( @ModelAttribute Project project, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         int projectManagerId = (int) session.getAttribute("userId");
         try{
             projectService.updateProject(project, projectManagerId);
+            redirectAttributes.addFlashAttribute("successMessage", "Project is now updated");
+            return "redirect:/projects/" + project.getId();
         } catch(IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("editProject", project);
             return "editProjectForm";
         }
-        return "redirect:/projects/" + project.getId();
     }
 
 

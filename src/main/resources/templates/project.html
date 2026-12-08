@@ -52,9 +52,82 @@
         <button type="submit">Delete Project</button>
     </form>
 
-    <h2>Opgaver</h2>
 
     <p th:if="${error}" th:text="${error}" class="error"></p>
+    <p th:if="${successMessage}" th:text="${successMessage}"></p>
+
+    <h2>Subprojects</h2>
+
+    <button type="button" class="button"
+            onclick="document.getElementById('create-subproject-dialog').showModal()">Create Subproject</button>
+
+    <dialog id="create-subproject-dialog">
+        <h3>Create Subproject</h3>
+        <form th:action="@{/projects/{id}/subprojects(id=${project.id})}" method="post">
+            <label>Title
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+            <label>Description
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label>Start date
+                <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <label>End date
+                <input type="date" name="endDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <button type="submit" class="button">Create</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        </form>
+    </dialog>
+
+    <p th:if="${#lists.isEmpty(subprojects)}">There are no subprojects yet.</p>
+
+    <section class="subproject" th:each="sp : ${subprojects}">
+        <h3>Subproject: <span th:text="${sp.title}">Subproject Title</span></h3>
+        <p th:if="${sp.description != null}">
+            Description: <span th:text="${sp.description}">Description</span>
+        </p>
+        <p>
+            Start: <span th:text="${sp.startDate}">2026-12-01</span>
+        </p>
+        <p>
+            End: <span th:text="${sp.endDate}">2026-12-31</span>
+        </p>
+        <button type="button"
+                th:onclick="|document.getElementById('edit-subproject-${sp.id}').showModal()|">Edit</button>
+
+        <form th:action="@{/projects/{pid}/subprojects/{sid}/delete(pid=${project.id}, sid=${sp.id})}"
+              method="post"
+              onsubmit="return confirm('Are you sure you want to delete this subproject? Its tasks are deleted too.');">
+            <button type="submit">Delete</button>
+        </form>
+
+        <dialog th:id="'edit-subproject-' + ${sp.id}">
+            <h3>Edit Subproject</h3>
+            <form th:action="@{/projects/{pid}/subprojects/{sid}/update(pid=${project.id}, sid=${sp.id})}"
+                  method="post">
+                <label>Title
+                    <input type="text" name="title" th:value="${sp.title}" maxlength="100" required>
+                </label>
+                <label>Description
+                    <textarea name="description" maxlength="250" th:text="${sp.description}"></textarea>
+                </label>
+                <label>Start date
+                    <input type="date" name="startDate" th:value="${sp.startDate}"
+                           th:min="${project.startDate}" th:max="${project.deadline}" required>
+                </label>
+                <label>End date
+                    <input type="date" name="endDate" th:value="${sp.endDate}"
+                           th:min="${project.startDate}" th:max="${project.deadline}" required>
+                </label>
+                <button type="submit" class="button">Save</button>
+                <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+            </form>
+        </dialog>
+    </section>
+
+    <h2>Tasks</h2>
 
     <button type="button" class="button"
             onclick="document.getElementById('create-task-dialog').showModal()">Create Task</button>
@@ -74,8 +147,8 @@
             <label>Start date
                 <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
             </label>
-            <button type="submit" class="button">Opret</button>
-            <button type="button" onclick="this.closest('dialog').close()">Annuller</button>
+            <button type="submit" class="button">Create</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
         </form>
     </dialog>
 
@@ -93,10 +166,10 @@
         </thead>
         <tbody>
         <tr th:each="task : ${tasks}">
-            <td th:text="${task.title}">Titel</td>
+            <td th:text="${task.title}">Title</td>
             <td th:text="${task.timeEstimate}">8.0</td>
             <td th:text="${task.startDate}">2026-12-15</td>
-            <td th:text="${task.done} ? 'Ja' : 'Nej'">Nej</td>
+            <td th:text="${task.done} ? 'Yes' : 'No'">No</td>
             <td>
                 <button type="button"
                         th:onclick="|document.getElementById('edit-task-${task.id}').showModal()|">Edit</button>
@@ -104,7 +177,7 @@
                 <form th:action="@{/projects/{pid}/tasks/{tid}/delete(pid=${project.id}, tid=${task.id})}"
                       method="post"
                       onsubmit="return confirm('Are you sure, that you want to delete the task?');">
-                    <button type="submit">Slet</button>
+                    <button type="submit">Delete</button>
                 </form>
 
                 <dialog th:id="'edit-task-' + ${task.id}">
@@ -137,6 +210,12 @@
         </tr>
         </tbody>
     </table>
+
+    <!-- This code was generated by Claude -->
+    <script th:if="${successMessage}" th:inline="javascript">
+        alert([[${successMessage}]]);
+    </script>
+    <!-- The above code was generated by Claude -->
 
 </main>
 <footer class="footer">
