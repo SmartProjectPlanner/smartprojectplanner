@@ -127,8 +127,11 @@ class ProjectRepositoryTest {
         assertThat(projectRepository.findById(projectId)).isPresent();
     }
 
+    /**
+     * Project is created and saved then updated and checks if changes have been saved by finding the project from the database
+     */
     @Test
-    void updateProject() {
+    void updateProject_existingProject_savedToDatabase() {
         Project project = new Project(1,33,"Skolavning", "Rigtig seje sko", LocalDate.of(2026,12,29), LocalDate.of(2026, 12, 1),
                 LocalDate.of(2027, 01, 01), "sharetoken");
         projectRepository.save(project);

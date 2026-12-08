@@ -177,19 +177,23 @@ public class ProjectController {
      *
      * @param project The object of newly edited project
      * @param session saves users info across multiple HTTP requests
+     * @param model the container that carries information about project from java controller to the thymeleaf html
+     * @param redirectAttributes used when redirecting to pass flash attribute containing success message
+     *                          from this request to projects/ + project.getId() controller request
      * @return redirects user back to their specific project page
      */
     @PostMapping("/editedProject")
-    public String updateProject( @ModelAttribute Project project, HttpSession session, Model model) {
+    public String updateProject( @ModelAttribute Project project, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         int projectManagerId = (int) session.getAttribute("userId");
         try{
             projectService.updateProject(project, projectManagerId);
+            redirectAttributes.addFlashAttribute("successMessage", "Project is now updated");
+            return "redirect:/projects/" + project.getId();
         } catch(IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("editProject", project);
             return "editProjectForm";
         }
-        return "redirect:/projects/" + project.getId();
     }
 
 
