@@ -2,6 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.SubProjectService;
 import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -20,16 +21,19 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final TaskService taskService;
+    private final SubProjectService subProjectService;
 
     /**
      * Creates the controller
      *
      * @param projectService    the service used to create projects
      * @param taskService       the service used to find the tasks of a project
+     * @param subProjectService the
      */
-    public ProjectController(ProjectService projectService, TaskService taskService) {
+    public ProjectController(ProjectService projectService, TaskService taskService, SubProjectService subProjectService) {
         this.projectService = projectService;
         this.taskService = taskService;
+        this.subProjectService = subProjectService;
     }
 
     /**
@@ -122,6 +126,7 @@ public class ProjectController {
     /**
      * Shows a project belonging to the logged in project manager.
      * The tasks of the project are added to the model.
+     * The subprojects of t the project are added to the model.
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -142,6 +147,7 @@ public class ProjectController {
 
             model.addAttribute("project", project);
             model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
+            model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
