@@ -2,8 +2,10 @@ package dk.smartprojectplanner.service;
 
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.ProjectRepository;
+import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,9 @@ class TaskServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+
+    @Mock
+    private SubProjectRepository subProjectRepository;
 
     @InjectMocks
     private TaskService taskService;
@@ -57,10 +62,24 @@ class TaskServiceTest {
     private Task validTask() {
         Task task = new Task();
         task.setProjectId(1);
-        task.setTitle("Min Opgave");
+        task.setTitle("My Task");
         task.setTimeEstimate(8);
         task.setStartDate(LocalDate.of(2026, 12, 15));
         return task;
+    }
+
+    /**
+     * Builds a subproject in project 1 that runs from 10th to 20th December 2026.
+     *
+     * @return a subproject with id 7
+     */
+    private SubProject subProject() {
+        SubProject subProject = new SubProject();
+        subProject.setId(7);
+        subProject.setProjectId(1);
+        subProject.setStartDate(LocalDate.of(2026, 12, 10));
+        subProject.setEndDate(LocalDate.of(2026, 12, 20));
+        return subProject;
     }
 
     //----createTask----
@@ -103,7 +122,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Titel skal være udfyldt.");
+                .hasMessage("Title must be filled out.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -117,7 +136,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Tidsestimatet skal være større end 0.");
+                .hasMessage("Time estimate must be greater than 0.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -146,7 +165,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Startdatoen kan ikke ligge før projektets startdato.");
+                .hasMessage("Start date cannot be before the projects start date.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -175,9 +194,113 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Startdatoen kan ikke ligge efter projektets deadline.");
+                .hasMessage("Start date cannot be after the projects deadline.");
 
         verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    /**
+     * A task that starts inside its subproject is saved.
+     */
+    @Test
+    void createTask_startInsideSubProject_savesTask() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subProjectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        taskService.createTask(task, 1);
+
+        verify(taskRepository).save(task);
+    }
+
+    /**
+     * A task that starts on the first or the last day of the subproject is valid.
+     */
+    @Test
+    void createTask_startOnSubProjectBoundaries_savesTask() {
+        Task first = validTask();
+        first.setSubprojectId(7);
+        first.setStartDate(LocalDate.of(2026, 12, 10));
+        Task last = validTask();
+        last.setSubprojectId(7);
+        last.setStartDate(LocalDate.of(2026, 12, 20));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subProjectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        taskService.createTask(first, 1);
+        taskService.createTask(last, 1);
+
+        verify(taskRepository).save(first);
+        verify(taskRepository).save(last);
+    }
+
+    /**
+     * A task that starts before its subproject is rejected.
+     */
+    @Test
+    void createTask_startBeforeSubProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        task.setStartDate(LocalDate.of(2026, 12, 9));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subProjectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Start date must be within the subprojects start and end date.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A task that starts after its subproject has ended is rejected.
+     */
+    @Test
+    void createTask_startAfterSubProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        task.setStartDate(LocalDate.of(2026, 12, 21));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subProjectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Start date must be within the subprojects start and end date.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A subproject that does not exist is rejected.
+     */
+    @Test
+    void createTask_unknownSubProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(99);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subProjectRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Subproject does not exist.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A subproject in another project is rejected, so a task cannot be attached to someone else's subproject.
+     */
+    @Test
+    void createTask_subProjectInAnotherProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        SubProject other = subProject();
+        other.setProjectId(2);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subProjectRepository.findById(7)).thenReturn(Optional.of(other));
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Subproject does not belong to this project.");
+        verify(taskRepository, never()).save(any());
     }
 
     //----updateTask----
@@ -192,7 +315,7 @@ class TaskServiceTest {
         existing.setId(5);
         Task task = validTask();
         task.setId(5);
-        task.setTitle("Ny Titel");
+        task.setTitle("New Title");
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
         when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
@@ -232,7 +355,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.updateTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Opgaven findes ikke.");
+                .hasMessage("The task does not exist.");
         verify(taskRepository, never()).update(any());
     }
 
@@ -281,7 +404,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.deleteTask(5, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Opgaven findes ikke.");
+                .hasMessage("The task does not exist.");
     }
 
     /**

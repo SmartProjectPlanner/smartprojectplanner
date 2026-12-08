@@ -125,6 +125,13 @@
                 <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
             </form>
         </dialog>
+        <p>Tasks in this subproject:</p>
+        <ul>
+            <th:block th:each="t : ${tasks}">
+                <li th:if="${t.subprojectId != null and t.subprojectId == sp.id}"
+                    th:text="${t.title} + ' (' + ${t.timeEstimate} + ' h, ' + ${t.startDate} + ')'">Task</li>
+            </th:block>
+        </ul>
     </section>
 
     <h2>Tasks</h2>
@@ -146,6 +153,12 @@
             </label>
             <label>Start date
                 <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <label>Subproject (optional)
+                <select name="subprojectId">
+                    <option value="">No subproject</option>
+                    <option th:each="sp : ${subprojects}" th:value="${sp.id}" th:text="${sp.title}">Subproject</option>
+                </select>
             </label>
             <button type="submit" class="button">Create</button>
             <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
