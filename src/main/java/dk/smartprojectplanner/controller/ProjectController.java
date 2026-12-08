@@ -1,6 +1,9 @@
 package dk.smartprojectplanner.controller;
 
+import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
+import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.service.AssociateService;
 import dk.smartprojectplanner.service.ProjectService;
 import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
@@ -12,6 +15,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Handles the pages and actions related to projects
  */
@@ -20,16 +26,19 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final TaskService taskService;
+    private final AssociateService associateService;
 
     /**
      * Creates the controller
      *
      * @param projectService    the service used to create projects
      * @param taskService       the service used to find the tasks of a project
+     * @param associateService  the service used to find and assign the associates to a project
      */
-    public ProjectController(ProjectService projectService, TaskService taskService) {
+    public ProjectController(ProjectService projectService, TaskService taskService, AssociateService associateService) {
         this.projectService = projectService;
         this.taskService = taskService;
+        this.associateService = associateService;
     }
 
     /**
@@ -142,6 +151,23 @@ public class ProjectController {
 
             model.addAttribute("project", project);
             model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
+
+            List<Associate> projectAssociates;
+            try {
+                projectAssociates = projectService.getAssociates(projectId, projectManagerId);
+            } catch (NoAssociatesOnProjectException e) {
+                projectAssociates = new ArrayList<>();
+            }
+            model.addAttribute("projectAssociates", projectAssociates);
+
+            List<Associate> allAssociates;
+            try {
+                allAssociates = associateService.getAllAssociates();
+            } catch (IllegalArgumentException e) {
+                allAssociates = new ArrayList<>();
+            }
+            model.addAttribute("allAssociates", allAssociates);
+
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
