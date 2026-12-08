@@ -7,6 +7,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
@@ -27,11 +29,11 @@ public class ProjectManagerRepositoryTest {
 
         projectManagerRepository.save(newProjectManager, "hashedPassword");
 
-        ProjectManager found = projectManagerRepository.findById(34);
+        Optional<ProjectManager> found = projectManagerRepository.findById(34);
 
-        assertThat(found).isNotNull();
-        assertThat(found.getName()).isEqualTo("Test Manager");
-        assertThat(found.getEmail()).isEqualTo("sdsdds@test.dk");
+        assertThat(found).isPresent();
+        assertThat(found.get().getName()).isEqualTo("Test Manager");
+        assertThat(found.get().getEmail()).isEqualTo("sdsdds@test.dk");
 
     }
 
@@ -45,5 +47,24 @@ public class ProjectManagerRepositoryTest {
         assertThatThrownBy(() -> projectManagerRepository.emailExists(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email already exists");
+    }
+
+
+    /**
+     * finds projectManager by using findByEmail method
+     *
+      */
+    @Test
+    void projectManager_isFound_ByFindByEmail() {
+        ProjectManager manager = new ProjectManager(1, "Test Manager", "test@test.dk", "test123");
+
+        Optional<ProjectManager> found = projectManagerRepository.findByEmail(manager.getEmail());
+
+        assertThat(found).isPresent();
+
+        ProjectManager foundManager = found.get();
+
+        assertThat(foundManager.getEmail()).isEqualTo("test@test.dk");
+
     }
 }
