@@ -400,6 +400,47 @@ class ProjectServiceTest {
     }
 
     /**
+     * Tests that an associate on the project is removed correctly from it.
+     */
+    @Test
+    void removeAssociate_assignedAssociate_unassignsAssociate() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when(projectAssociateRepository.unassign(10, 5)).thenReturn(true);
+
+        projectService.removeAssociate(10, 5, 1);
+
+        verify(projectAssociateRepository).unassign(10, 5);
+    }
+
+    /**
+     * Tests that removing an associate who is not on the project throws exception.
+     */
+    @Test
+    void removeAssociate_associateNotOnProject_throwsException() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when(projectAssociateRepository.unassign(10, 5)).thenReturn(false);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.removeAssociate(10, 5, 1));
+
+        assertEquals("The associate is not assigned to this project.", e.getMessage());
+    }
+
+    /**
+     * Tests that a project manager cannot remove associates from another project manager's project.
+     */
+    @Test
+    void removeAssociate_projectOwnedByOtherManager_throwsAndDoesNotUnassign() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.removeAssociate(10, 5, 2));
+
+        assertEquals("You do not have access to the project.", e.getMessage());
+        verify(projectAssociateRepository, never()).unassign(anyInt(), anyInt());
+    }
+
+    /**
      * Tests that the associates on the manager's own project are returned.
      */
     @Test
