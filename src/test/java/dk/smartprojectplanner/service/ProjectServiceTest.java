@@ -1,6 +1,10 @@
 package dk.smartprojectplanner.service;
 
+import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
+import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.repository.AssociateRepository;
+import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -9,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,6 +30,12 @@ class ProjectServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+
+    @Mock
+    private ProjectAssociateRepository projectAssociateRepository;
+
+    @Mock
+    private AssociateRepository associateRepository;
 
     @InjectMocks
     private ProjectService projectService;
@@ -314,4 +325,134 @@ class ProjectServiceTest {
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    /**
+     * Tests that an existing associate is assigned to the project managers own project
+     */
+    @Test
+    void assAssociate_withValidInput_assignsAssociate(){
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when((associateRepository).findById(5)).thenReturn(Optional.of(associate()));
+        when(projectAssociateRepository.isAssigned(10,5)).thenReturn(false);
+
+        projectService.addAssociate(10,5,1);
+
+        verify(projectAssociateRepository).assign(10,5);
+    }
+
+    /**
+     * Tests that an unknown(not found) associate throws exception and nothing is assigned
+     */
+    @Test
+    void addAssociate_unknownAssociate_throwsAndDoesNotAssign() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when(associateRepository.findById(5)).thenReturn(Optional.empty());
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.addAssociate(10,5,1));
+
+        assertEquals("Associate with id: 5 was not found", e.getMessage());
+        verify(projectAssociateRepository, never()).assign(anyInt(), anyInt());
+    }
+
+    /**
+     * Tests that an associate already on a project throws exception and is not assigned again
+     */
+    @Test
+    void addAssociate_alreadyAssigned_throwsAndDoesNotAssignAgain() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(projectAssociateRepository.isAssigned(10, 5)).thenReturn(true);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.addAssociate(10, 5, 1));
+
+        assertEquals("The associate you are trying to assign, is already assigned to this project.", e.getMessage());
+        verify(projectAssociateRepository, never()).assign(anyInt(), anyInt());
+
+    }
+
+    /**
+     * Tests that a manager cannot add associates to another manager's project.
+     */
+    @Test
+    void addAssociate_projectOwnedByOtherManager_throwsAndDoesNotAssign() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.addAssociate(10, 5, 2));
+
+        assertEquals("You do not have access to the project.", e.getMessage());
+        verify(projectAssociateRepository, never()).assign(anyInt(), anyInt());
+    }
+
+    /**
+     * Tests that an unknown project is rejected and no associate is assigned.
+     */
+    @Test
+    void addAssociate_unknownProject_throwsAndDoesNotAssign() {
+        when(projectRepository.findById(10)).thenReturn(Optional.empty());
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.addAssociate(10, 5, 1));
+
+        assertEquals("The project does not exist.", e.getMessage());
+        verify(projectAssociateRepository, never()).assign(anyInt(), anyInt());
+    }
+
+    /**
+     * Tests that the associates on the manager's own project are returned.
+     */
+    @Test
+    void getAssociates_ownProject_returnsAssociates() {
+        Associate associate = associate();
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when(projectAssociateRepository.findAssociatesByProjectId(10)).thenReturn(List.of(associate));
+
+        List<Associate> result = projectService.getAssociates(10, 1);
+
+        assertEquals(1, result.size());
+        assertEquals("TT@spp.dk", result.getFirst().getEmail());
+    }
+
+
+    /**
+     * Tests that a project without associates throws a custom exception.
+     */
+    @Test
+    void getAssociates_noAssociatesOnProject_throwsNoAssociatesOnProjectException() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+        when(projectAssociateRepository.findAssociatesByProjectId(10)).thenReturn(List.of());
+
+        NoAssociatesOnProjectException e = assertThrows(NoAssociatesOnProjectException.class,
+                () -> projectService.getAssociates(10, 1));
+
+        assertEquals("There are not yet any associates assigned to this project.", e.getMessage());
+    }
+
+    /**
+     * Tests that a project manager cannot see the associates of another project managers project.
+     */
+    @Test
+    void getAssociates_projectOwnedByOtherManager_throwsAndDoesNotLookUpAssociates() {
+        when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> projectService.getAssociates(10, 2));
+
+        assertEquals("You do not have access to the project.", e.getMessage());
+        verify(projectAssociateRepository, never()).findAssociatesByProjectId(anyInt());
+    }
+
+    /**
+     * Private helping method to create an associate for testing
+     * @return the created associate object
+     */
+    private Associate associate() {
+        Associate associate = new Associate();
+        associate.setId(5);
+        associate.setName("Tester Torsten");
+        associate.setEmail("TT@spp.dk");
+        associate.setWorkingHoursPerDay(8.0);
+        return associate;
+    }
 }
