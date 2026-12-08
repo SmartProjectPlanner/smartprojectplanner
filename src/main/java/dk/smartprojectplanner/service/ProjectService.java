@@ -21,7 +21,7 @@ public class ProjectService {
     private final ProjectAssociateRepository projectAssociateRepository;
 
     private final AssociateRepository associateRepository;
-    private final AssociateService associateService;
+
 
     /**
      * Creates the service.
@@ -31,11 +31,10 @@ public class ProjectService {
     public ProjectService(
             ProjectRepository projectRepository,
             ProjectAssociateRepository projectAssociateRepository,
-            AssociateRepository associateRepository, AssociateService associateService) {
+            AssociateRepository associateRepository) {
         this.projectRepository = projectRepository;
         this.projectAssociateRepository = projectAssociateRepository;
         this.associateRepository = associateRepository;
-        this.associateService = associateService;
     }
 
     /**
