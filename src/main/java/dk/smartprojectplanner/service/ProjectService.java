@@ -1,6 +1,10 @@
 package dk.smartprojectplanner.service;
 
+import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
+import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.repository.AssociateRepository;
+import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import org.springframework.stereotype.Service;
 
@@ -14,13 +18,23 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
 
+    private final ProjectAssociateRepository projectAssociateRepository;
+
+    private final AssociateRepository associateRepository;
+
+
     /**
      * Creates the service.
      *
      * @param projectRepository the repository used to save and find projects
      */
-    public ProjectService(ProjectRepository projectRepository) {
+    public ProjectService(
+            ProjectRepository projectRepository,
+            ProjectAssociateRepository projectAssociateRepository,
+            AssociateRepository associateRepository) {
         this.projectRepository = projectRepository;
+        this.projectAssociateRepository = projectAssociateRepository;
+        this.associateRepository = associateRepository;
     }
 
     /**
@@ -115,6 +129,60 @@ public class ProjectService {
         validate(project);
         projectRepository.update(project, projectManagerId);
 
+    }
+
+    /**
+     * Adds associate to a project if they are not already assigned to it.
+     * @param projectId         project objects id
+     * @param associateId       associate objects id
+     * @param projectManagerId  projectManager objects id
+     */
+    public void addAssociate(int projectId, int associateId, int projectManagerId) {
+
+        getProjectById(projectId, projectManagerId);
+
+        associateRepository.findById(associateId)
+                .orElseThrow(() -> new IllegalArgumentException("Associate with id: " + associateId + " was not found"));
+        if (projectAssociateRepository.isAssigned(projectId, associateId)) {
+            throw new IllegalArgumentException("The associate you are trying to assign, is already assigned to this project.");
+        }
+        projectAssociateRepository.assign(projectId,associateId);
+    }
+
+
+    /**
+     * Removes an associate from a project if they are assigned to it.
+     * @param projectId         project objects id
+     * @param associateId       associate objects id
+     * @param projectManagerId  projectManager objects id
+     */
+    public void removeAssociate(int projectId, int associateId, int projectManagerId) {
+        getProjectById(projectId, projectManagerId);
+
+        boolean removed = projectAssociateRepository.unassign(projectId,associateId);
+
+        if (!removed) {
+            throw new IllegalArgumentException("The associate is not assigned to this project.");
+        }
+    }
+
+    /**
+     * Gets all associates assigned to a specific project
+     * @param projectId         project objects id
+     * @param projectManagerId  projectManager objects id
+     * @return returns a list of associates that is assigned to a given project
+     */
+    public List<Associate> getAssociates(int projectId, int projectManagerId) {
+
+        getProjectById(projectId, projectManagerId);
+
+        List<Associate> associates = projectAssociateRepository.findAssociatesByProjectId(projectId);
+
+        if (associates.isEmpty()) {
+            throw new NoAssociatesOnProjectException("There are not yet any associates assigned to this project.");
+        }
+
+        return associates;
     }
 
         }
