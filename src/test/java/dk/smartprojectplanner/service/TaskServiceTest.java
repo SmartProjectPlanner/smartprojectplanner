@@ -5,6 +5,7 @@ import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.WorkingDays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,6 +30,9 @@ class TaskServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+
+    @Mock
+    private WorkingDays workingDays;
 
     @InjectMocks
     private TaskService taskService;
@@ -327,5 +331,59 @@ class TaskServiceTest {
                 .hasMessage("You do not have access to the project.");
 
         verify(taskRepository, never()).findByProjectId(anyInt());
+    }
+
+    //----calculateRequiredDailyHours----
+
+    /**
+     * Calculates the required daily hours: the tasks time estimate / the number of working days
+     */
+    @Test
+    void calculateRequiredDailyHours_validPeriod_returnsRequiredDailyHours(){
+        Task task = validTask();
+        task.setTimeEstimate(30);
+        LocalDate relevantEndDate = LocalDate.of(2026,12,21);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), relevantEndDate
+        )).thenReturn(5);
+
+        double result = taskService.calculateRequiredDailyHours(task, relevantEndDate);
+
+        assertThat(result).isEqualTo(6.0);
+    }
+
+    /**
+     * The result may contain decimals when
+     * the time estimate cannot be divided evenly by the number of working days
+     */
+    @Test
+    void calculateRequiredDailyHours_decimalResult_returnsDecimal(){
+        Task task = validTask();
+        task.setTimeEstimate(10);
+        LocalDate relevantEndDate = LocalDate.of(2026,12,21);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), relevantEndDate
+        )).thenReturn(3);
+
+        double result = taskService.calculateRequiredDailyHours(task, relevantEndDate);
+
+        assertThat(result).isEqualTo(10.0 / 3);
+    }
+
+    /**
+     * A period without working days is rejected because the time estimate cannot
+     * be divided by zero working days
+     */
+    @Test
+    void calculateRequiredDailyHours_noWorkingDays_throws(){
+        Task task = validTask();
+        LocalDate relevantEndDate = LocalDate.of(2026,12,20);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), relevantEndDate
+        )).thenReturn(0);
+
+        assertThatThrownBy(() -> taskService.calculateRequiredDailyHours(task, relevantEndDate))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The period must contain at least one working day.");
     }
 }

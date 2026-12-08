@@ -148,11 +148,21 @@ public class TaskService {
         return taskRepository.findByProjectId(projectId);
     }
 
+    /**
+     * Calculates the daily number of hours required to complete a task before the relevant end date
+     *
+     * @param task the task with the start date and time estimate
+     * @param relevantEndDate the projects deadline or subprojects end date
+     * @return the required number of working hours per day
+     * @throws IllegalArgumentException if the period contains no working days
+     */
     public double calculateRequiredDailyHours(Task task, LocalDate relevantEndDate){
-        int availableWorkingDays = workingDays.countDaysBetween(
-                task.getStartDate(), relevantEndDate
-        );
+        int numberOfWorkingDays = workingDays.countDaysBetween(task.getStartDate(), relevantEndDate);
 
+        if(numberOfWorkingDays <= 0){
+            throw new IllegalArgumentException("The period must contain at least one working day.");
+        }
+        return task.getTimeEstimate() / numberOfWorkingDays;
     }
 
 }
