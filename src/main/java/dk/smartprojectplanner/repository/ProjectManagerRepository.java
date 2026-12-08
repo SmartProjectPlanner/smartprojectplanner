@@ -74,25 +74,23 @@ public class ProjectManagerRepository {
      * @param id project manager id from service class
      * @return project manager object with selected id or if exception happen return null
      */
-    public ProjectManager findById(int id) {
+    public Optional<ProjectManager> findById(int id) {
 
         String sql = """
                 SELECT *
                 FROM project_manager
                 WHERE id = ?;
                 """;
-        try {
-            return jdbcTemplate.queryForObject(sql, new BeanPropertyRowMapper<>(ProjectManager.class), id);
-        } catch(Exception e) {
-            return null;
-        }
 
+        List<ProjectManager> projectManager =  jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(ProjectManager.class), id);
+
+        return projectManager.stream().findFirst();
     }
 
     /**
      * Finds a projectmanager by their e-mail
      *
-     * @param email the e-mail adress that's being searched for
+     * @param email the e-mail address that's being searched for
      * @return an Optional with the ProjectManager, if the e-mail doesn't exist then return an empty Optional
      */
     public Optional<ProjectManager> findByEmail(String email) {
