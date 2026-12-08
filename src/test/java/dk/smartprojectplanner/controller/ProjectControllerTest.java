@@ -3,6 +3,7 @@ package dk.smartprojectplanner.controller;
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
+import dk.smartprojectplanner.service.SubProjectService;
 import dk.smartprojectplanner.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +35,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private TaskService taskService;
+
+    @MockitoBean
+    private SubProjectService subProjectService;
 
     /**
      * GET /projects/create shows the create project form with an empty project in the model.
