@@ -130,7 +130,7 @@ class ProjectControllerTest {
      * @throws Exception if the request fails
      */
     @Test
-    void showProjects_returnsProjectsViewWithProjects() throws Exception {
+    void showProjects_existingProjects_returnsProjectsViewWithProjects() throws Exception {
         when(projectService.getProjectsForManager(1)).thenReturn(List.of(new Project()));
 
         mockMvc.perform(get("/projects").sessionAttr("userId", 1))
@@ -143,8 +143,13 @@ class ProjectControllerTest {
         verify(projectService).getProjectsForManager(captor.capture());
     }
 
+    /**
+     * shows edit form for a existing project
+     *
+     * @throws Exception if the project does not exist
+     */
     @Test
-    void showEditForm() throws Exception{
+    void showEditForm_existingProject_returnExistingProject() throws Exception{
         when(projectService.getProjectById(2, 2)).thenReturn(new Project());
 
         mockMvc.perform(get("/editForm/{id}", 2).sessionAttr("userId", 2))
@@ -155,8 +160,32 @@ class ProjectControllerTest {
          verify(projectService).getProjectById(2,2);
     }
 
+    /**
+     * shows edit form for a existing project but redirects to projects because it does not exists
+     *
+     * @throws Exception if the project does not exists
+     */
     @Test
-    void updateproject() throws Exception {
+    void showEditForm_existingProject_redirectWithErrorMessage() throws Exception {
+
+        when(projectService.getProjectById(2, 2)).thenThrow(new IllegalArgumentException("The project does not exist."));
+
+        mockMvc.perform(get("/editForm/{id}", 2).sessionAttr("userId", 2))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects"))
+                .andExpect(flash().attribute("error", "The project does not exist."));
+
+        verify(projectService).getProjectById(2,2);
+
+    }
+
+    /**
+     * updates existing project and redirects to the same projects page
+     *
+     * @throws Exception if input is wrong when updating project
+     */
+    @Test
+    void updateProject_existingProject_redirectsToTheProject() throws Exception {
         mockMvc.perform(post("/editedProject")
                 .sessionAttr("userId", 3)
                         .param("id", "1")
