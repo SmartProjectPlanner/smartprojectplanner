@@ -7,8 +7,8 @@ import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
-import dk.smartprojectplanner.model.Subproject;
-import dk.smartprojectplanner.repository.SubprojectRepository;
+import dk.smartprojectplanner.model.SubProject;
+import dk.smartprojectplanner.repository.SubProjectRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -22,7 +22,7 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
     private final WorkingDays workingDays;
-    private final SubprojectRepository subprojectRepository;
+    private final SubProjectRepository subprojectRepository;
 
 
     /**
@@ -35,7 +35,7 @@ public class TaskService {
      * @param workingDays the utility for calculating working days
      */
     public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
-                       WorkingDays workingDays, SubprojectRepository subprojectRepository) {
+                       WorkingDays workingDays, SubProjectRepository subprojectRepository) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.workingDays = workingDays;
@@ -159,7 +159,7 @@ public class TaskService {
         LocalDate relevantEndDate = project.getDeadline();
 
         if(task.getSubprojectId() != null){
-            Subproject subproject = subprojectRepository
+            SubProject subproject = subprojectRepository
                     .findById(task.getSubprojectId())
                     .orElseThrow(() ->
                             new IllegalArgumentException("The subproject does not exist."));
