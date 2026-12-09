@@ -9,9 +9,6 @@ import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
-import dk.smartprojectplanner.model.SubProject;
-import dk.smartprojectplanner.repository.SubProjectRepository;
-
 import java.time.LocalDate;
 import java.util.List;
 
