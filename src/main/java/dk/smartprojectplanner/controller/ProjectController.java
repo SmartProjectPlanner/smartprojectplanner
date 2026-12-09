@@ -1,6 +1,9 @@
 package dk.smartprojectplanner.controller;
 
+import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
+import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.service.AssociateService;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
 import dk.smartprojectplanner.service.SubProjectService;
@@ -8,12 +11,10 @@ import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,6 +26,7 @@ public class ProjectController {
     private final ProjectService projectService;
     private final TaskService taskService;
     private final SubProjectService subProjectService;
+    private final AssociateService associateService;
 
     /**
      * Creates the controller
@@ -33,10 +35,11 @@ public class ProjectController {
      * @param taskService       the service used to find the tasks of a project
      * @param subProjectService the
      */
-    public ProjectController(ProjectService projectService, TaskService taskService, SubProjectService subProjectService) {
+    public ProjectController(ProjectService projectService, TaskService taskService, SubProjectService subProjectService, AssociateService associateService) {
         this.projectService = projectService;
         this.taskService = taskService;
         this.subProjectService = subProjectService;
+        this.associateService = associateService;
     }
 
     /**
@@ -160,6 +163,30 @@ public class ProjectController {
             model.addAttribute("project", project);
             model.addAttribute("tasks", tasks);
             model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
+
+            List<Associate> projectAssociates;
+            try {
+                projectAssociates = projectService.getAssociates(projectId, projectManagerId);
+            } catch (NoAssociatesOnProjectException e) {
+                projectAssociates = new ArrayList<>();
+            }
+            model.addAttribute("projectAssociates", projectAssociates);
+
+            List<Associate> allAssociates;
+            try {
+                allAssociates = associateService.getAllAssociates();
+            } catch (IllegalArgumentException e) {
+                allAssociates = new ArrayList<>();
+            }
+            model.addAttribute("allAssociates", allAssociates);
+
+            //Creates a list with assigned id's
+            List<Integer> assignedIds = new ArrayList<>();
+            for (Associate projectAssociate : projectAssociates) {
+                assignedIds.add(projectAssociate.getId());
+            }
+            model.addAttribute("assignedIds", assignedIds);
+
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -214,5 +241,34 @@ public class ProjectController {
         }
     }
 
+    @PostMapping("/projects/{projectId}/associates")
+    public String addAssociate(@PathVariable int projectId,
+                               @RequestParam int associateId,
+                               HttpSession session,
+                               RedirectAttributes redirectAttributes) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        try {
+            projectService.addAssociate(projectId, associateId, projectManagerId);
+            redirectAttributes.addFlashAttribute("successMessage", "Associate was added to the project.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/projects/" + projectId;
+    }
+
+    @PostMapping("/projects/{projectId}/associates/{associateId}/remove")
+    public String removeAssociate(@PathVariable int projectId,
+                                  @PathVariable int associateId,
+                                  HttpSession session,
+                                  RedirectAttributes redirectAttributes) {
+        int projectManagerId = (int) session.getAttribute("userId");
+        try {
+            projectService.removeAssociate(projectId, associateId, projectManagerId);
+            redirectAttributes.addFlashAttribute("successMessage", "Associate was removed from the project.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/projects/" + projectId;
+    }
 
 }
