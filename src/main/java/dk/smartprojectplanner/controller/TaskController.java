@@ -1,10 +1,13 @@
 package dk.smartprojectplanner.controller;
 
+import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -116,4 +119,37 @@ public class TaskController {
         }
         return "redirect:/projects/" + projectId;
     }
+
+
+    /**
+     * Shows a task with its information
+     *
+     * @param projectId the id of the project, used for finding a specific task and redirecting
+     * @param taskId the id of the task, used to find a specific task
+     * @param model container holding task object
+     * @param session The session holding the logged in project manager
+     * @param redirectAttributes used to error message when redirecting to projects page
+     * @return No exceptions caught: task page. Exception caught: redirect to project page
+     */
+    @GetMapping("/projects/{projectId}/tasks/{taskId}")
+    public String showTask(@PathVariable int projectId,
+                           @PathVariable int taskId,
+                           Model model,
+                           HttpSession session,
+                           RedirectAttributes redirectAttributes) {
+
+        int projectManagerId = (int) session.getAttribute("userId");
+
+        try{
+            Task task = taskService.getTaskById(projectId, taskId, projectManagerId);
+            model.addAttribute("task", task);
+            return "task";
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/projects/" + projectId;
+        }
+
+    }
+
+
 }

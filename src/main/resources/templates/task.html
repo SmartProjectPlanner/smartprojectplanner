@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"
+xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Task</title>
+</head>
+<body>
+
+<!-- navbar -->
+<nav class="navbar">
+    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}" class="navbar-button"> Dashboard </a>
+    <a th:href="@{/projects}" class="navbar-button"> Projects </a>
+    <a th:href="@{/associates}" class="navbar-button"> Associates </a>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="navbar-button"> Logout </button>
+    </form>
+</nav>
+<main>
+
+    <h1> Your task </h1>
+
+    <p>
+        Title:
+        <span th:text="${task.title}"></span>
+    </p>
+
+    <p>
+        Description:
+        <span th:text="${task.description}"></span>
+    </p>
+
+    <p>
+        Hours:
+        <span th:text="${task.timeEstimate}"></span>
+    </p>
+
+    <p>
+        Start date:
+        <span th:text="${task.startDate}"></span>
+    </p>
+
+    <p>
+        Done:
+        <span th:text="${task.done}"></span>
+    </p>
+
+   <P> Add subtask </P>
+    <button class="button" type="button"
+            onclick="document.getElementById('create-subtask-dialog').showModal()"> Create subtask</button>
+
+    <dialog id="create-subtask-dialog">
+
+        <h3> Create subtask</h3>
+
+        <p th:if="${error}" th:text="${error}" class="error"></p>
+
+        <form th:action="@{}" method="post">
+            <label> Title
+                <input type="text" name="title" maxlength="100">
+            </label>
+            <label> Description
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label> Done
+                <input type="checkbox" disabled>
+            </label>
+
+            <button class="button" type="submit"> Create </button>
+            <button type="button" onclick="this.closest('dialog').cancel()"> Cancel </button>
+        </form>
+    </dialog>
+
+</main>
+<footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+    <p>Email: smp@servicedesk.com </p>
+    <p>Phone: +45 00 00 00 00 </p>
+</footer>
+
+
+</body>
+</html>

@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -121,4 +122,42 @@ class TaskControllerTest {
 
         verify(taskService).deleteTask(7, 1);
     }
+
+    /**
+     * show a task page with the specific task attributes
+     *
+     * @throws Exception if the request or response fails
+     */
+    @Test
+    void showTask_existingTask_returnsTaskWithView() throws Exception{
+        when(taskService.getTaskById(3, 5, 7)).thenReturn(new Task());
+
+        mockMvc.perform(get("/projects/{id}/tasks/{taskId}", 3, 5).sessionAttr("userId", 7))
+                .andExpect(status().isOk())
+                .andExpect(view().name("task"))
+                .andExpect(model().attributeExists("task"));
+
+        verify(taskService).getTaskById(3, 5, 7);
+    }
+
+    /**
+     * show a task pag but throws an exception because project id does not match the tasks project id
+     *
+      * @throws Exception if the request or response fails
+     */
+    @Test
+    void showTask_existingTask_redirectedWithError() throws Exception {
+
+        when(taskService.getTaskById(3,5,7)).thenThrow(new IllegalArgumentException("This task does not belong to this project. "));
+
+        mockMvc.perform(get("/projects/{id}/tasks/{taskId}", 3, 5).sessionAttr("userId", 7))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/" + 3))
+                .andExpect(flash().attribute("error", "This task does not belong to this project. "));
+
+        verify(taskService).getTaskById(3, 5, 7);
+
+    }
+
+
 }

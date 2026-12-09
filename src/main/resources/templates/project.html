@@ -180,6 +180,8 @@
                     <button type="submit">Delete</button>
                 </form>
 
+                <a class="button" th:href="@{/projects/{projectId}/tasks/{taskId}(projectId=${project.id}, taskId=${task.id})}"> See task </a>
+
                 <dialog th:id="'edit-task-' + ${task.id}">
                     <h3>Edit Task</h3>
                     <form th:action="@{/projects/{pid}/tasks/{tid}/update(pid=${project.id}, tid=${task.id})}"

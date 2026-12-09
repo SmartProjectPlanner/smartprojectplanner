@@ -142,4 +142,31 @@ public class TaskService {
         getOwnedProject(projectId, projectManagerId);
         return taskRepository.findByProjectId(projectId);
     }
+
+
+    /**
+     * Finds task by task id and validates if the tasks project id matches the actual project id
+     *
+     * @param projectId the id of the project, used for validating if the task project id matches the actual project id
+     * @param taskId the id of the task, used for calling repository method findById
+     * @param projectManagerId the id of the project manager, used for getOwnedProject method which
+     *                        validates if the manager id matches to the project matches the manager id of the logged in user
+     * @throws IllegalArgumentException if the project id of task does not match actual project id
+     * @return the task object from repository
+     */
+    public Task getTaskById(int projectId , int taskId, int projectManagerId) {
+
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new IllegalArgumentException("task could not be found. "));
+
+        getOwnedProject(task.getProjectId(), projectManagerId);
+
+        if (task.getProjectId() != projectId) {
+            throw new IllegalArgumentException("This task does not belong to this project. ");
+        }
+
+        return task;
+    }
+
+
+
 }
