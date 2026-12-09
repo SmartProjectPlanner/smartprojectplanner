@@ -34,7 +34,7 @@ public class SubTaskRepository {
     public int save(SubTask subTask) {
         String sql = """
                INSERT INTO subtask(task_id, title, description, done)
-               VALUES(?, ?, ?, ?, ?)
+               VALUES(?, ?, ?, ?)
                """;
         return jdbcTemplate.update(sql, subTask.getTaskId(), subTask.getTitle(), subTask.getDescription(), subTask.getDone());
     }

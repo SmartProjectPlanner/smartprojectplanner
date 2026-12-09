@@ -19,6 +19,10 @@ public class SubTask {
         this.done = done;
     }
 
+    public SubTask() {
+
+    }
+
     // Getters to get a private attribute from a class
     public int getId() {
         return id;

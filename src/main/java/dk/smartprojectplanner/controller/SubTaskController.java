@@ -31,15 +31,28 @@ public class SubTaskController {
         this.subTaskService = subTaskService;
     }
 
+    /**
+     * Puts the submitted forms fields into a subtask object and calls the service class. if exception is caught an error message will be shown
+     *
+     * @param projectId id of the project, used to redirect to specific project
+     * @param taskId id of the task, used to redirect to specific task
+     * @param subTask used for putting submitted fields into to save a subtask
+     * @param redirectAttributes used to display success message across multiple http request
+     * @return redirects to the specific task
+     */
     @PostMapping("/projects/{projectId}/tasks/{taskId}")
-    public String createSubTask(@ModelAttribute SubTask subTask, Model model) {
+    public String createSubTask(@PathVariable int projectId,
+                                @PathVariable int taskId,
+                                @ModelAttribute SubTask subTask,
+                                RedirectAttributes redirectAttributes) {
         try{
             subTaskService.save(subTask);
-            return "task";
+            redirectAttributes.addFlashAttribute("successMessage", "Subtask has been created. ");
         } catch (IllegalArgumentException e) {
-            model.addAttribute("error", e.getMessage());
-            return "task" ;
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/projects/" + projectId + "/tasks/" + taskId ;
+
     }
 
 }
