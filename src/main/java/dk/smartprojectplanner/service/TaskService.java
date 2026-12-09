@@ -7,8 +7,12 @@ import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
+import dk.smartprojectplanner.model.SubProject;
+import dk.smartprojectplanner.repository.SubProjectRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -19,7 +23,8 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
-    private final SubProjectRepository subProjectRepository;
+    private final WorkingDays workingDays;
+    private final SubProjectRepository subprojectRepository;
 
 
     /**
@@ -29,12 +34,14 @@ public class TaskService {
      *
      * @param taskRepository    the repository for tasks
      * @param projectRepository the repository for projects
+     * @param workingDays the utility for calculating working days
      */
     public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
-                       SubProjectRepository subProjectRepository) {
+                       WorkingDays workingDays, SubProjectRepository subprojectRepository) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
-        this.subProjectRepository = subProjectRepository;
+        this.workingDays = workingDays;
+        this.subprojectRepository = subprojectRepository;
     }
 
     /**
@@ -135,7 +142,7 @@ public class TaskService {
             throw new IllegalArgumentException("Start date cannot be after the projects deadline.");
         }
         if (task.getSubprojectId() != null) {
-            SubProject subProject = subProjectRepository.findById(task.getSubprojectId())
+            SubProject subProject = subprojectRepository.findById(task.getSubprojectId())
                     .orElseThrow(() -> new IllegalArgumentException("Subproject does not exist."));
 
             if (subProject.getProjectId() != task.getProjectId()) {
@@ -161,4 +168,42 @@ public class TaskService {
         getOwnedProject(projectId, projectManagerId);
         return taskRepository.findByProjectId(projectId);
     }
+
+    public double calculateRequiredDailyHoursForTask(Task task, int projectManagerId){
+        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
+
+        LocalDate relevantEndDate = project.getDeadline();
+
+        if(task.getSubprojectId() != null){
+            SubProject subproject = subprojectRepository
+                    .findById(task.getSubprojectId())
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("The subproject does not exist."));
+
+            if(subproject.getProjectId() != task.getProjectId()){
+                throw new IllegalArgumentException("The subproject does not belong to the project.");
+            }
+
+            relevantEndDate = subproject.getEndDate();
+        }
+        return calculateRequiredDailyHours(task, relevantEndDate);
+    }
+
+    /**
+     * Calculates the daily number of hours required to complete a task before the relevant end date
+     *
+     * @param task the task with the start date and time estimate
+     * @param relevantEndDate the projects deadline or subprojects end date
+     * @return the required number of working hours per day
+     * @throws IllegalArgumentException if the period contains no working days
+     */
+    public double calculateRequiredDailyHours(Task task, LocalDate relevantEndDate){
+        int numberOfWorkingDays = workingDays.countDaysBetween(task.getStartDate(), relevantEndDate);
+
+        if(numberOfWorkingDays <= 0){
+            throw new IllegalArgumentException("The period must contain at least one working day.");
+        }
+        return task.getTimeEstimate() / numberOfWorkingDays;
+    }
+
 }
