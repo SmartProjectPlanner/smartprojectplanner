@@ -1,7 +1,10 @@
 package dk.smartprojectplanner.controller;
 
+import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
+import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.service.AssociateService;
 import dk.smartprojectplanner.service.ProjectService;
 import dk.smartprojectplanner.service.SubProjectService;
 import dk.smartprojectplanner.service.TaskService;
@@ -38,6 +41,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private SubProjectService subProjectService;
+
+    @MockitoBean
+    private AssociateService associateService;
 
     /**
      * GET /projects/create shows the create project form with an empty project in the model.
@@ -297,6 +303,141 @@ class ProjectControllerTest {
                 .andExpect(view().name("project"))
                 .andExpect(model().attributeExists("project"))
                 .andExpect(model().attributeExists("tasks"));
+    }
+
+    /**
+     * GET /projects/{projectId} puts the project's associates, all associates and the ids
+     * of the already assigned associates in the model.
+     */
+    @Test
+    void showProject_ownProject_addsAssociateListsToModel() throws Exception {
+        Associate assigned = associate(3);
+        Associate notAssigned = associate(4);
+
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(projectService.getAssociates(5, 1)).thenReturn(List.of(assigned));
+        when(associateService.getAllAssociates()).thenReturn(List.of(assigned, notAssigned));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attribute("projectAssociates", List.of(assigned)))
+                .andExpect(model().attribute("allAssociates", List.of(assigned, notAssigned)))
+                .andExpect(model().attribute("assignedIds", List.of(3)));
+    }
+
+    /**
+     * A project without associates still shows the project page, with empty lists.
+     */
+    @Test
+    void showProject_noAssociatesOnProject_stillShowsProjectWithEmptyLists() throws Exception {
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(projectService.getAssociates(5, 1))
+                .thenThrow(new NoAssociatesOnProjectException("There are not yet any associates assigned to this project."));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attribute("projectAssociates", List.of()))
+                .andExpect(model().attribute("assignedIds", List.of()));
+    }
+
+    /**
+     * If no associates exist at all, the project page still opens with an empty dropdown list.
+     */
+    @Test
+    void showProject_noAssociatesExist_stillShowsProjectWithEmptyAllAssociates() throws Exception {
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(associateService.getAllAssociates())
+                .thenThrow(new IllegalArgumentException("The list is empty."));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attribute("allAssociates", List.of()));
+    }
+
+    /**
+     * POST /projects/{projectId}/associates assigns the associate and redirects with a success message.
+     */
+    @Test
+    void addAssociate_validInput_redirectsWithSuccessMessage() throws Exception {
+        mockMvc.perform(post("/projects/5/associates")
+                        .sessionAttr("userId", 1)
+                        .param("associateId", "3"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"))
+                .andExpect(flash().attribute("successMessage", "Associate was added to the project."));
+
+        verify(projectService).addAssociate(5, 3, 1);
+    }
+
+    /**
+     * If the service rejects the request, the controller redirects with the error message.
+     */
+    @Test
+    void addAssociate_serviceThrows_redirectsWithErrorMessage() throws Exception {
+        doThrow(new IllegalArgumentException("This associate is already assigned to this project"))
+                .when(projectService).addAssociate(5, 3, 1);
+
+        mockMvc.perform(post("/projects/5/associates")
+                        .sessionAttr("userId", 1)
+                        .param("associateId", "3"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"))
+                .andExpect(flash().attribute("error", "This associate is already assigned to this project"));
+    }
+
+    /**
+     * A request without associateId is rejected and the service is never called.
+     */
+    @Test
+    void addAssociate_missingAssociateId_returnsBadRequest() throws Exception {
+        mockMvc.perform(post("/projects/5/associates")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(projectService);
+    }
+
+    /**
+     * POST /projects/{projectId}/associates/{associateId}/remove removes the associate and redirects.
+     */
+    @Test
+    void removeAssociate_validInput_redirectsWithSuccessMessage() throws Exception {
+        mockMvc.perform(post("/projects/5/associates/3/remove")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"))
+                .andExpect(flash().attribute("successMessage", "Associate was removed from the project."));
+
+        verify(projectService).removeAssociate(5, 3, 1);
+    }
+
+    /**
+     * If the service rejects the request, the controller redirects with the error message.
+     */
+    @Test
+    void removeAssociate_serviceThrows_redirectsWithErrorMessage() throws Exception {
+        doThrow(new IllegalArgumentException("The associate is not assigned to this project"))
+                .when(projectService).removeAssociate(5, 3, 1);
+
+        mockMvc.perform(post("/projects/5/associates/3/remove")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5"))
+                .andExpect(flash().attribute("error", "The associate is not assigned to this project"));
+    }
+    /**
+     * Builds an associate with the given id.
+     */
+    private Associate associate(int id) {
+        Associate associate = new Associate();
+        associate.setId(id);
+        associate.setName("Tester " + id);
+        associate.setEmail("t" + id + "@spp.dk");
+        associate.setWorkingHoursPerDay(8.0);
+        return associate;
     }
 }
 
