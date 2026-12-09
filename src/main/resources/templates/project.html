@@ -126,12 +126,15 @@
             </form>
         </dialog>
         <p>Tasks in this subproject:</p>
-        <ul>
-            <th:block th:each="t : ${tasks}">
-                <li th:if="${t.subprojectId != null and t.subprojectId == sp.id}"
-                    th:text="${t.title} + ' (' + ${t.timeEstimate} + ' h, ' + ${t.startDate} + ')'">Task</li>
-            </th:block>
-        </ul>
+        <th:block th:each="t : ${tasks}">
+            <article class="subproject-task"
+                     th:if="${t.subprojectId != null and t.subprojectId == sp.id}">
+                <h4>Task: <span th:text="${t.title}">Title</span></h4>
+                <p>Description: <span th:text="${t.description}">Description</span></p>
+                <p>Hours: <span th:text="${t.timeEstimate}">0</span></p>
+                <p>Start: <span th:text="${t.startDate}">2026-01-01</span></p>
+            </article>
+        </th:block>
     </section>
 
     <h2>Tasks</h2>
@@ -192,6 +195,7 @@
                       onsubmit="return confirm('Are you sure, that you want to delete the task?');">
                     <button type="submit">Delete</button>
                 </form>
+
 
                 <dialog th:id="'edit-task-' + ${task.id}">
                     <h3>Edit Task</h3>
