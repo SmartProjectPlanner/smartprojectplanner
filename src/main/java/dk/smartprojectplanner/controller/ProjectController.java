@@ -1,6 +1,7 @@
 package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
 import dk.smartprojectplanner.service.SubProjectService;
 import dk.smartprojectplanner.service.TaskService;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 /**
  * Handles the pages and actions related to projects
@@ -126,7 +129,8 @@ public class ProjectController {
     /**
      * Shows a project belonging to the logged in project manager.
      * The tasks of the project are added to the model.
-     * The subprojects of t the project are added to the model.
+     * The subprojects of the project are added to the model.
+     * Each task is given its calculated required daily hours before being sent to the project page
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -145,8 +149,16 @@ public class ProjectController {
         try {
             Project project = projectService.getProjectById(projectId, projectManagerId);
 
+            List<Task> tasks = taskService.getTasksForProject(projectId, projectManagerId);
+//Calculate the required daily hours for each task before sending them to the view
+            for(Task task : tasks){
+                double requiredDailyHours = taskService.calculateRequiredDailyHoursForTask(task, projectManagerId);
+
+                task.setRequiredDailyHours(requiredDailyHours);
+            }
+
             model.addAttribute("project", project);
-            model.addAttribute("tasks", taskService.getTasksForProject(projectId, projectManagerId));
+            model.addAttribute("tasks", tasks);
             model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {

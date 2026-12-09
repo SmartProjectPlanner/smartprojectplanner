@@ -159,6 +159,7 @@
         <tr>
             <th>Title</th>
             <th>Hours</th>
+            <th>Required hours per day</th>
             <th>Start</th>
             <th>Done</th>
             <th></th>
@@ -168,6 +169,7 @@
         <tr th:each="task : ${tasks}">
             <td th:text="${task.title}">Title</td>
             <td th:text="${task.timeEstimate}">8.0</td>
+            <td th:text="${#numbers.formatDecimal(task.requiredDailyHours, 1, 2)}">6.00</td>
             <td th:text="${task.startDate}">2026-12-15</td>
             <td th:text="${task.done} ? 'Yes' : 'No'">No</td>
             <td>
