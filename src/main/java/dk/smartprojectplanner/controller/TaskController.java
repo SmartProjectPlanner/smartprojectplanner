@@ -2,6 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.service.SubTaskService;
 import dk.smartprojectplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -21,15 +22,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class TaskController {
 
     private final TaskService taskService;
-
+    private final SubTaskService subTaskService;
 
     /**
      * Creates the controller
      *
      * @param taskService   the service used to create, update and delete tasks
      */
-    public TaskController(TaskService taskService) {
+    public TaskController(TaskService taskService, SubTaskService subTaskService) {
         this.taskService = taskService;
+        this.subTaskService = subTaskService;
     }
 
     /**
@@ -126,7 +128,7 @@ public class TaskController {
      *
      * @param projectId the id of the project, used for finding a specific task and redirecting
      * @param taskId the id of the task, used to find a specific task
-     * @param model container holding task object
+     * @param model  task container holding task object, tasks container holding list of tasks
      * @param session The session holding the logged in project manager
      * @param redirectAttributes used to error message when redirecting to projects page
      * @return No exceptions caught: task page. Exception caught: redirect to project page
@@ -141,8 +143,8 @@ public class TaskController {
         int projectManagerId = (int) session.getAttribute("userId");
 
         try{
-            Task task = taskService.getTaskById(projectId, taskId, projectManagerId);
-            model.addAttribute("task", task);
+            model.addAttribute("task",  taskService.getTaskById(projectId, taskId, projectManagerId));
+            model.addAttribute("tasks", subTaskService.getAllSubTaskForTask(projectId, taskId, projectManagerId));
             return "task";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

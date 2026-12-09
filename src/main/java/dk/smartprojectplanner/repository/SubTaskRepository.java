@@ -1,8 +1,12 @@
 package dk.smartprojectplanner.repository;
 
 import dk.smartprojectplanner.model.SubTask;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * This repository class handles communication to our database.
@@ -37,6 +41,23 @@ public class SubTaskRepository {
                VALUES(?, ?, ?, ?)
                """;
         return jdbcTemplate.update(sql, subTask.getTaskId(), subTask.getTitle(), subTask.getDescription(), subTask.getDone());
+    }
+
+    /**
+     * Receives taskId when the service class calls this methods and send a sql query to our database
+     * to select all subtasks belonging to that id
+     *
+     * @param taskId the argument of the taskId, used for the WHERE clause
+     * @return list of subtasks
+     */
+    public List<SubTask> findAllById(int taskId) {
+        String sql = """
+                SELECT * 
+                FROM subtask
+                WHERE task_id = ?;
+                """;
+
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(SubTask.class), taskId);
     }
 
 }

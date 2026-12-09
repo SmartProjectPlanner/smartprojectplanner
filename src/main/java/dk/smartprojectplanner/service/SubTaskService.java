@@ -4,6 +4,8 @@ import dk.smartprojectplanner.model.SubTask;
 import dk.smartprojectplanner.repository.SubTaskRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * Class that handles the business logic of http requests/responds from controller before calling repository methods
  * */
@@ -17,14 +19,16 @@ public class SubTaskService {
      * Spring creates and manages the SubTaskRepository bean
      */
     private final SubTaskRepository subTaskRepository;
+    private final TaskService taskService;
 
     /**
      * Initializes the SubTaskRepository object with start values
      *
      * @param subTaskRepository the repository object that spring injects when needed
      */
-    public SubTaskService(SubTaskRepository subTaskRepository) {
+    public SubTaskService(SubTaskRepository subTaskRepository, TaskService taskService) {
         this.subTaskRepository = subTaskRepository;
+        this.taskService = taskService;
     }
 
     /**
@@ -50,6 +54,17 @@ public class SubTaskService {
         subTaskRepository.save(subTask);
     }
 
-
+    /**
+     * gets all tasks in a list from a specific task id
+     *
+     * @param projectId id of the project
+     * @param taskId id of the task
+     * @param projectManagerId id of the project manager
+     * @return list of tasks by task id
+     */
+    public List<SubTask> getAllSubTaskForTask(int projectId, int taskId, int projectManagerId) {
+        taskService.getTaskById(projectId, taskId, projectManagerId);
+        return subTaskRepository.findAllById(taskId);
+    }
 
 }

@@ -86,6 +86,11 @@ xmlns:th="http://www.thymeleaf.org">
         </thead>
 
         <tbody>
+        <tr th:each="task : ${tasks}">
+            <td th:text="${task.title}"></td>
+            <td th:text="${task.description}"></td>
+            <td th:text="${task.done}"></td>
+        </tr>
         </tbody>
     </table>
 
