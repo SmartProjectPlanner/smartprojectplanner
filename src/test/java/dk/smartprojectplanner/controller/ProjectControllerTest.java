@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -221,15 +222,32 @@ class ProjectControllerTest {
     void showProject_existingProject_returnsProjectView() throws Exception{
         Project project = new Project();
 
+        Task task = new Task();
+        task.setId(5);
+
+        List<Task> tasks = List.of(task);
+
         when(projectService.getProjectById(10, 1)).thenReturn(project);
+
+        when(taskService.getTasksForProject(10, 1)).thenReturn(tasks);
+
+        when(taskService.calculateRequiredDailyHoursForTask(task, 1)).thenReturn(6.0);
+
+        when(subProjectService.getSubProjectsForProject(10, 1)).thenReturn(List.of());
 
         mockMvc.perform(get("/projects/10")
                 .sessionAttr("userId", 1))
                 .andExpect(status().isOk())
                 .andExpect(view().name("project"))
-                .andExpect(model().attribute("project", project));
+                .andExpect(model().attribute("project", project))
+                .andExpect(model().attribute("tasks", tasks))
+                .andExpect(model().attribute("subprojects", List.of()));
+
+        assertThat(task.getRequiredDailyHours()).isEqualTo(6.0);
 
         verify(projectService).getProjectById(10, 1);
+        verify(taskService).getTasksForProject(10, 1);
+        verify(taskService).calculateRequiredDailyHoursForTask(task, 1);
     }
 
     /**
