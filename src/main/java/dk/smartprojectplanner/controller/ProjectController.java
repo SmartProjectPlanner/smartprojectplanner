@@ -165,6 +165,34 @@ public class ProjectController {
             model.addAttribute("tasks", tasks);
             model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
             model.addAttribute("projectTotalTimeEstimate", projectService.getTotalTimeEstimate(projectId, projectManagerId));
+            List<Associate> projectAssociates;
+
+            try {
+                projectAssociates = projectService.getAssociates(projectId, projectManagerId
+                );
+            } catch (NoAssociatesOnProjectException e) {
+                projectAssociates = new ArrayList<>();
+            }
+
+            model.addAttribute("projectAssociates", projectAssociates);
+
+            List<Associate> allAssociates;
+
+            try {
+                allAssociates = associateService.getAllAssociates();
+            } catch (IllegalArgumentException e) {
+                allAssociates = new ArrayList<>();
+            }
+
+            model.addAttribute("allAssociates", allAssociates);
+
+            List<Integer> assignedIds = new ArrayList<>();
+
+            for (Associate projectAssociate : projectAssociates) {
+                assignedIds.add(projectAssociate.getId());
+            }
+
+            model.addAttribute("assignedIds", assignedIds);
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
