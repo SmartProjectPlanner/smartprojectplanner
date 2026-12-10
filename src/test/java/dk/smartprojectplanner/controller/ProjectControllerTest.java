@@ -229,19 +229,23 @@ class ProjectControllerTest {
 
         when(subProjectService.getSubProjectsForProject(10, 1)).thenReturn(List.of());
 
+        when(projectService.getTotalTimeEstimate(10,1)).thenReturn(20.5);
+
         mockMvc.perform(get("/projects/10")
                 .sessionAttr("userId", 1))
                 .andExpect(status().isOk())
                 .andExpect(view().name("project"))
                 .andExpect(model().attribute("project", project))
                 .andExpect(model().attribute("tasks", tasks))
-                .andExpect(model().attribute("subprojects", List.of()));
+                .andExpect(model().attribute("subprojects", List.of()))
+                .andExpect(model().attribute("projectTotalTimeEstimate",20.5));
 
         assertThat(task.getRequiredDailyHours()).isEqualTo(6.0);
 
         verify(projectService).getProjectById(10, 1);
         verify(taskService).getTasksForProject(10, 1);
         verify(taskService).calculateRequiredDailyHoursForTask(task, 1);
+        verify(projectService).getTotalTimeEstimate(10,1);
     }
 
     /**

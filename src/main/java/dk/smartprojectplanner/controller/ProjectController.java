@@ -131,6 +131,7 @@ public class ProjectController {
      * The tasks of the project are added to the model.
      * The subprojects of the project are added to the model.
      * Each task is given its calculated required daily hours before being sent to the project page
+     * The projects total time estimate is calculated and added to the model
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -160,6 +161,7 @@ public class ProjectController {
             model.addAttribute("project", project);
             model.addAttribute("tasks", tasks);
             model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
+            model.addAttribute("projectTotalTimeEstimate", projectService.getTotalTimeEstimate(projectId, projectManagerId));
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

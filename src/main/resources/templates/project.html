@@ -35,6 +35,11 @@
         <span th:text="${project.deadline}">2026-12-31</span>
     </p>
 
+    <p>Total time estimate:
+        <span th:text="${#numbers.formatDecimal(projectTotalTimeEstimate,1,2)}"> 0.00 </span>
+        hours
+    </p>
+
     <p th:if="${project.endDate !=null}">
         End date:
         <span th:text="${project.endDate}">2026-12-31</span>
