@@ -8,11 +8,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 
 /**
@@ -25,13 +27,16 @@ public class SubTaskServiceTest {
     @Mock
     private SubTaskRepository subTaskRepository;
 
+    @Mock
+    private TaskService taskService;
+
     @InjectMocks
     private SubTaskService subTaskService;
 
     public SubTask validSubTask() {
         SubTask subTask = new SubTask();
-        subTask.setId(77);
-        subTask.setTaskId(77);
+        subTask.setId(1);
+        subTask.setTaskId(1);
         subTask.setTitle("Stor opgave");
         subTask.setDescription("Beskrivelsen");
 
@@ -98,8 +103,23 @@ public class SubTaskServiceTest {
         verify(subTaskRepository).save(subTask);
     }
 
+    /**
+     * valid subtasks are returned with a specific task id
+     */
+    @Test
+    void getAllSubTasks_validSubTasks_subTasksReturned() {
+        List<SubTask> subTasks = List.of(validSubTask());
 
+        when(subTaskRepository.findAllById(1)).thenReturn(subTasks);
 
+        List<SubTask> result = subTaskService.getAllSubTaskForTask(1, 1, 1);
+
+        assertThat(result).isEqualTo(subTasks);
+
+        verify(subTaskRepository).findAllById(1);
+        verify(taskService).getTaskById(1, 1, 1);
+
+    }
 
 
 

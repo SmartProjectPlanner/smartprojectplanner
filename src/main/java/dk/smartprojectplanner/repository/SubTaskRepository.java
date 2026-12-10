@@ -44,7 +44,7 @@ public class SubTaskRepository {
     }
 
     /**
-     * Receives taskId when the service class calls this methods and send a sql query to our database
+     * Receives taskId when the service class calls this methods and sends a sql query to our database
      * to select all subtasks belonging to that id
      *
      * @param taskId the argument of the taskId, used for the WHERE clause
@@ -58,6 +58,23 @@ public class SubTaskRepository {
                 """;
 
         return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(SubTask.class), taskId);
+    }
+
+    /**
+     * Receives subtask object when service calls this method and sends a sql query to our database
+     * to update the subtask table where the row matches the id
+     *
+     * @param subTask the object of a subtask
+     * @return number of rows affected
+     */
+    public int update(SubTask subTask) {
+        String sql = """
+                UPDATE subtask
+                SET title = ?, description = ?, done = ?
+                WHERE id = ?
+                """;
+
+        return jdbcTemplate.update(sql, subTask.getTitle(), subTask.getDescription(), subTask.getDone(), subTask.getId());
     }
 
 }

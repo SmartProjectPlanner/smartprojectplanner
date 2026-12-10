@@ -1,6 +1,7 @@
 package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.service.SubTaskService;
 import dk.smartprojectplanner.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,9 @@ class TaskControllerTest {
 
     @MockitoBean
     private TaskService taskService;
+
+    @MockitoBean
+    private SubTaskService subTaskService;
 
 
     /**

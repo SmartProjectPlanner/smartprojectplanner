@@ -68,13 +68,15 @@ xmlns:th="http://www.thymeleaf.org">
                 <textarea name="description" maxlength="250"></textarea>
             </label>
             <label> Done
-                <input type="checkbox" disabled>
+                <input type="checkbox" name="done">
             </label>
 
             <button class="button" type="submit"> Create </button>
             <button type="button" onclick="this.closest('dialog').close()"> Cancel </button>
         </form>
     </dialog>
+
+
 
     <table>
         <thead>
@@ -89,7 +91,8 @@ xmlns:th="http://www.thymeleaf.org">
         <tr th:each="task : ${tasks}">
             <td th:text="${task.title}"></td>
             <td th:text="${task.description}"></td>
-            <td th:text="${task.done}"></td>
+            <td th:if="${task.done == true}"> Completed </td>
+            <td th:unless="${task.done != false}"> Not completed</td>
         </tr>
         </tbody>
     </table>
