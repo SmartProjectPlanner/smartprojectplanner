@@ -5,7 +5,6 @@ import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
-import net.bytebuddy.pool.TypePool;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -379,6 +378,65 @@ public class SubProjectServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("You do not have access to the project.");
         verify(subProjectRepository, never()).update(any());
+    }
+
+    //----getTotalTimeEstimate----
+
+    /**
+     * Returns the total time estimate when the
+     * subproject belongs to a project owned by the logged in project manager
+     */
+    @Test
+    void getTotalTimeEstimate_ownSubProject_returnsTotal(){
+        when(subProjectRepository.findById(7))
+                .thenReturn(Optional.of(storedSubProject()));
+        when(projectService.getProjectById(1,1))
+                .thenReturn(project());
+        when(taskRepository.calculateTotalTimeEstimateBySubprojectId(7))
+                .thenReturn(15.5);
+
+        double result = subProjectService.getTotalTimeEstimate(7,1);
+
+        assertThat(result).isEqualTo(15.5);
+        verify(projectService).getProjectById(1,1);
+        verify(taskRepository).calculateTotalTimeEstimateBySubprojectId(7);
+    }
+
+    /**
+     * An unknown subproject is rejected before its time estimate is calculated
+     */
+    @Test
+    void getTotalTimeEstimate_unknowSubproject_throws(){
+        when(subProjectRepository.findById(67))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(
+                () -> subProjectService.getTotalTimeEstimate(67,1)
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The subproject does not exist.");
+
+        verify(taskRepository, never()).calculateTotalTimeEstimateBySubprojectId(anyInt());
+    }
+
+    /**
+     * A project manager cannot get the total time estimate
+     * for a subproject belonging to another managers project
+     */
+    @Test
+    void getTotalTimeEstimate_otherProjectManager_throws(){
+        when(subProjectRepository.findById(7))
+                .thenReturn(Optional.of(storedSubProject()));
+        when(projectService.getProjectById(1,2))
+                .thenThrow(new IllegalArgumentException("You do not have access to the project."));
+
+        assertThatThrownBy(
+                () -> subProjectService.getTotalTimeEstimate(7,2)
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("You do not have access to the project.");
+
+        verify(taskRepository, never()).calculateTotalTimeEstimateBySubprojectId(anyInt());
     }
 
     //----deleteSubProject----
