@@ -2,14 +2,13 @@ package dk.smartprojectplanner.service;
 
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.ProjectRepository;
+import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
-import dk.smartprojectplanner.model.SubProject;
-import dk.smartprojectplanner.repository.SubProjectRepository;
-
 import java.time.LocalDate;
 import java.util.List;
 
@@ -65,7 +64,7 @@ public class TaskService {
      */
     public void updateTask(Task task, int projectManagerId) {
         Task existing = taskRepository.findById(task.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Opgaven findes ikke."));
+                .orElseThrow(() -> new IllegalArgumentException("The task does not exist."));
         task.setProjectId(existing.getProjectId());
         validate(task, projectManagerId);
         taskRepository.update(task);
@@ -80,7 +79,7 @@ public class TaskService {
      */
     public void deleteTask(int id, int projectManagerId) {
         Task existing = taskRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Opgaven findes ikke."));
+                .orElseThrow(() -> new IllegalArgumentException("The task does not exist."));
         getOwnedProject(existing.getProjectId(), projectManagerId);
         taskRepository.delete(id);
     }
@@ -105,7 +104,8 @@ public class TaskService {
 
     /**
      * Checks all rules for a task before it is saved.
-     * TODO: check that the subproject belongs to the same project, when SubProjectRepository exists.
+     * If the task belongs to a subproject, the subproject must exist, belong to the same project
+     * and the start date of the task must lie within the start and end date of the subproject.
      *
      * @param task              the task to validate
      * @param projectManagerId  the id of the project manager
@@ -113,31 +113,44 @@ public class TaskService {
      */
     private void validate(Task task, int projectManagerId) {
         if (task.getTitle() == null || task.getTitle().isBlank()) {
-            throw new IllegalArgumentException("Titel skal være udfyldt.");
+            throw new IllegalArgumentException("Title must be filled out.");
         }
         if (task.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Titlen må højst være 100 tegn.");
+            throw new IllegalArgumentException("Title cannot be longer than 100 characters.");
         }
         if (task.getDescription() != null && task.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Beskrivelsen må højst være 250 tegn.");
+            throw new IllegalArgumentException("Description cannot be longer than 250 characters.");
         }
         if (task.getTimeEstimate() <= 0) {
-            throw new IllegalArgumentException("Tidsestimatet skal være større end 0.");
+            throw new IllegalArgumentException("Time estimate must be greater than 0.");
         }
         if (task.getTimeEstimate() > 99999.99) {
-            throw new IllegalArgumentException("Tidsestimatet må højst være 99999,99 timer.");
+            throw new IllegalArgumentException("Time estimate cannot be higher than 99999.99 timer.");
         }
         if (task.getStartDate() == null) {
-            throw new IllegalArgumentException("Startdato skal være udfyldt.");
+            throw new IllegalArgumentException("Start date must be filled out.");
         }
 
         Project project = getOwnedProject(task.getProjectId(), projectManagerId);
 
         if (task.getStartDate().isBefore(project.getStartDate())) {
-            throw new IllegalArgumentException("Startdatoen kan ikke ligge før projektets startdato.");
+            throw new IllegalArgumentException("Start date cannot be before the projects start date.");
         }
         if (task.getStartDate().isAfter(project.getDeadline())) {
-            throw new IllegalArgumentException("Startdatoen kan ikke ligge efter projektets deadline.");
+            throw new IllegalArgumentException("Start date cannot be after the projects deadline.");
+        }
+        if (task.getSubprojectId() != null) {
+            SubProject subProject = subprojectRepository.findById(task.getSubprojectId())
+                    .orElseThrow(() -> new IllegalArgumentException("Subproject does not exist."));
+
+            if (subProject.getProjectId() != task.getProjectId()) {
+                throw new IllegalArgumentException("Subproject does not belong to this project.");
+            }
+            if (task.getStartDate().isBefore(subProject.getStartDate())
+                            || task.getStartDate().isAfter(subProject.getEndDate())) {
+                throw new IllegalArgumentException(
+                        "Start date must be within the subprojects start and end date.");
+            }
         }
     }
 
