@@ -49,6 +49,24 @@ public class SubProjectService {
     }
 
     /**
+     * Finds a subproject and checks that its project belongs to the logged in project manager
+     *
+     * @param subprojectId the id of the subproject
+     * @param projectManagerId the id of the logged in project manager
+     * @return the requested subproject
+     * @throws IllegalArgumentException if the subproject does not exist or access is denied
+     */
+    public SubProject getSubprojectById(int subprojectId, int projectManagerId){
+        SubProject subproject = subProjectRepository.findById(subprojectId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("The subproject does not exist."));
+
+        projectService.getProjectById(subproject.getProjectId(), projectManagerId);
+
+        return subproject;
+    }
+
+    /**
      * Validates and updates an existing subproject. The project of a subproject cannot be changed,
      * so the project id is always taken from the stored subproject, not the form.
      * The change is rejected if a task in the subproject would start outside the ned dates.
