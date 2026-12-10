@@ -58,12 +58,19 @@ public class ProjectService {
 
     /**
      * Finds all projects owned by the given project manager.
+     * Each project is given its calculated total time estimate
      *
      * @param projectManagerId  the id of the project manager
-     * @return                  the projects of that manager or an empty list if there are none
+     * @return                  the projects of that manager with their total time estimate or an empty list if there are none
      */
     public List<Project> getProjectsForManager(int projectManagerId) {
-        return projectRepository.findByProjectManagerId(projectManagerId);
+        List<Project> projects = projectRepository.findByProjectManagerId(projectManagerId);
+
+        for(Project project : projects) {
+            double totalTimeEstimate = taskRepository.calculateTotalTimeEstimateByProjectId(project.getId());
+            project.setTotalTimeEstimate(totalTimeEstimate);
+        }
+        return projects;
     }
 
     /**

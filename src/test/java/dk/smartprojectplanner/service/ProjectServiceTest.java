@@ -256,6 +256,35 @@ class ProjectServiceTest {
         verify(projectRepository).findById(10);
     }
 
+
+    /**
+     * Projects returned for a manager shows their calculated total time estimates
+     */
+    @Test
+    void getProjectsForManager_setTotalTimeEstimateForEachProject(){
+        Project project1 = validProject();
+        project1.setId(10);
+
+        Project project2 = validProject();
+        project2.setId(20);
+
+        when(projectRepository.findByProjectManagerId(1))
+                .thenReturn(List.of(project1, project2));
+        when(taskRepository.calculateTotalTimeEstimateByProjectId(10))
+                .thenReturn(12.5);
+        when(taskRepository.calculateTotalTimeEstimateByProjectId(20))
+                .thenReturn(8.0);
+
+        List<Project> result = projectService.getProjectsForManager(1);
+
+        assertEquals(2, result.size());
+        assertEquals(12.5, result.get(0).getTotalTimeEstimate());
+        assertEquals(8.0, result.get(1).getTotalTimeEstimate());
+
+        verify(taskRepository).calculateTotalTimeEstimateByProjectId(10);
+        verify(taskRepository).calculateTotalTimeEstimateByProjectId(20);
+
+    }
     /**
      * Returns the total time estimate when the project belongs to the logged in project manager
      */
