@@ -338,6 +338,77 @@ class TaskServiceTest {
         verify(taskRepository, never()).findByProjectId(anyInt());
     }
 
+    //----getTasksForSubproject----
+
+    /**
+     * Tasks belonging to a subproject are returned when its project is owned by the logged in project manager
+     */
+    @Test
+    void getTasksForSubproject_ownedProject_returnsTasks() {
+        SubProject subproject = new SubProject();
+        subproject.setId(7);
+        subproject.setProjectId(10);
+
+        Project project = new Project();
+        project.setId(10);
+        project.setProjectManagerId(1);
+
+        Task task = new Task();
+        task.setSubprojectId(7);
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.of(subproject));
+        when(projectRepository.findById(10))
+                .thenReturn(Optional.of(project));
+        when(taskRepository.findBySubprojectId(7))
+                .thenReturn(List.of(task));
+
+        List<Task> result = taskService.getTasksForSubproject(7,1);
+
+        assertThat(result).containsExactly(task);
+        verify(taskRepository).findBySubprojectId(7);
+    }
+
+    /**
+     * An unknown subproject is rejected and its tasks are not retrieved
+     */
+    @Test
+    void getTasksForSubproject_unknownSubproject_throws(){
+        when(subprojectRepository.findById(67))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.getTasksForSubproject(67, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The subproject does not exist.");
+
+        verify(taskRepository, never()).findBySubprojectId(anyInt());
+    }
+
+    /**
+     * A project manager cannot get tasks from a subproject belonging to another managers project
+     */
+    @Test
+    void getTasksForSubproject_otherProjectManager_throws(){
+        SubProject subproject = new SubProject();
+        subproject.setId(7);
+        subproject.setProjectId(10);
+
+        Project project = new Project();
+        project.setId(10);
+        project.setProjectManagerId(1);
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.of(subproject));
+        when(projectRepository.findById(10))
+                .thenReturn(Optional.of(project));
+
+
+        assertThatThrownBy(() -> taskService.getTasksForSubproject(7, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("You do not have access to the project.");
+
+        verify(taskRepository, never()).findBySubprojectId(anyInt());
+    }
     //----calculateRequiredDailyHours----
 
     /**
