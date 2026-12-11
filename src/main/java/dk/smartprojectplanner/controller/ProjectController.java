@@ -134,6 +134,7 @@ public class ProjectController {
      * The tasks of the project are added to the model.
      * The subprojects of the project are added to the model.
      * Each task is given its calculated required daily hours before being sent to the project page
+     * The projects total time estimate is calculated and added to the model
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -163,30 +164,35 @@ public class ProjectController {
             model.addAttribute("project", project);
             model.addAttribute("tasks", tasks);
             model.addAttribute("subprojects", subProjectService.getSubProjectsForProject(projectId, projectManagerId));
-
+            model.addAttribute("projectTotalTimeEstimate", projectService.getTotalTimeEstimate(projectId, projectManagerId));
             List<Associate> projectAssociates;
+
             try {
-                projectAssociates = projectService.getAssociates(projectId, projectManagerId);
+                projectAssociates = projectService.getAssociates(projectId, projectManagerId
+                );
             } catch (NoAssociatesOnProjectException e) {
                 projectAssociates = new ArrayList<>();
             }
+
             model.addAttribute("projectAssociates", projectAssociates);
 
             List<Associate> allAssociates;
+
             try {
                 allAssociates = associateService.getAllAssociates();
             } catch (IllegalArgumentException e) {
                 allAssociates = new ArrayList<>();
             }
+
             model.addAttribute("allAssociates", allAssociates);
 
-            //Creates a list with assigned id's
             List<Integer> assignedIds = new ArrayList<>();
+
             for (Associate projectAssociate : projectAssociates) {
                 assignedIds.add(projectAssociate.getId());
             }
-            model.addAttribute("assignedIds", assignedIds);
 
+            model.addAttribute("assignedIds", assignedIds);
             return "project";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

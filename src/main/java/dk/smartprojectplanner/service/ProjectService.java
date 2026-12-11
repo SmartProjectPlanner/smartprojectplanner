@@ -6,6 +6,7 @@ import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
+import dk.smartprojectplanner.repository.TaskRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,19 +23,26 @@ public class ProjectService {
 
     private final AssociateRepository associateRepository;
 
+    private final TaskRepository taskRepository;
+
 
     /**
-     * Creates the service.
+     * Creates the service with the repositories needed
      *
      * @param projectRepository the repository used to save and find projects
+     * @param projectAssociateRepository the repository for project associates
+     * @param associateRepository the repository to find associates
+     * @param taskRepository the repository to calculate tasks time estimates
      */
     public ProjectService(
             ProjectRepository projectRepository,
             ProjectAssociateRepository projectAssociateRepository,
-            AssociateRepository associateRepository) {
+            AssociateRepository associateRepository,
+            TaskRepository taskRepository) {
         this.projectRepository = projectRepository;
         this.projectAssociateRepository = projectAssociateRepository;
         this.associateRepository = associateRepository;
+        this.taskRepository = taskRepository;
     }
 
     /**
@@ -50,12 +58,19 @@ public class ProjectService {
 
     /**
      * Finds all projects owned by the given project manager.
+     * Each project is given its calculated total time estimate
      *
      * @param projectManagerId  the id of the project manager
-     * @return                  the projects of that manager or an empty list if there are none
+     * @return                  the projects of that manager with their total time estimate or an empty list if there are none
      */
     public List<Project> getProjectsForManager(int projectManagerId) {
-        return projectRepository.findByProjectManagerId(projectManagerId);
+        List<Project> projects = projectRepository.findByProjectManagerId(projectManagerId);
+
+        for(Project project : projects) {
+            double totalTimeEstimate = taskRepository.calculateTotalTimeEstimateByProjectId(project.getId());
+            project.setTotalTimeEstimate(totalTimeEstimate);
+        }
+        return projects;
     }
 
     /**
@@ -116,6 +131,21 @@ public class ProjectService {
         }
         return project;
 
+        }
+
+    /**
+     * Gets the total time estimate for all tasks under a project
+     * The project must belong to the logged in project manager
+     *
+     * @param projectId the id of the project
+     * @param projectManagerId the id of the logged in project manager
+     * @return the projects total time estimate in hours
+     * @throws IllegalArgumentException if the project doesnt exist or belongs to another project manager
+     */
+        public double getTotalTimeEstimate(int projectId, int projectManagerId){
+        getProjectById(projectId, projectManagerId);
+
+        return taskRepository.calculateTotalTimeEstimateByProjectId(projectId);
         }
 
     /**
