@@ -31,7 +31,7 @@ public class Project {
     private double totalTimeEstimate;
 
 
-
+ g
     /**
      * Creates a project with all fields, used when reading a row from the database.
      *
