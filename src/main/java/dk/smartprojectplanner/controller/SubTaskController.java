@@ -55,4 +55,48 @@ public class SubTaskController {
 
     }
 
+    /**
+     * puts submitted forms fields into a subtask object and call the service class. If exception is caught and error message will be shown
+     *
+     * @param projectId id of the project, used to redirect to specific project
+     * @param taskId id of the task, used to redirect to specific task, and in service method to check if task id matches task id of the old subtask
+     * @param subtaskId id of the subtask, used in service method to get old subtask
+     * @param subTask object which contains newly submitted fields
+     * @param redirectAttributes used to show message across multiple http requests
+     * @return redirects to specific task
+     */
+    @PostMapping("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/update")
+    public String editSubTask(@PathVariable int projectId,
+                              @PathVariable int taskId,
+                              @PathVariable int subtaskId,
+                              @ModelAttribute SubTask subTask,
+                              RedirectAttributes redirectAttributes) {
+
+        try{
+            subTaskService.editSubTask(subTask, taskId, subtaskId);
+            redirectAttributes.addFlashAttribute("successMessage", "Subtask has been updated. ");
+        } catch(IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/projects/" + projectId + "/tasks/" + taskId;
+    }
+
+    @PostMapping("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/delete")
+    public String deleteSubTask(@PathVariable int projectId,
+                                @PathVariable int taskId,
+                                @PathVariable int subtaskId,
+                                RedirectAttributes redirectAttributes
+                                ) {
+
+        try{
+            subTaskService.deleteSubTask(taskId, subtaskId);
+            redirectAttributes.addFlashAttribute("successMessage", "Subtask has been deleted. ");
+        } catch(IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/projects/" + projectId + "/tasks/" + taskId;
+    }
+
 }

@@ -3,6 +3,7 @@ package dk.smartprojectplanner.repository;
 import dk.smartprojectplanner.model.SubTask;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.config.Task;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -67,14 +68,48 @@ public class SubTaskRepository {
      * @param subTask the object of a subtask
      * @return number of rows affected
      */
-    public int update(SubTask subTask) {
+    public int update(SubTask subTask, int subTaskId) {
         String sql = """
                 UPDATE subtask
                 SET title = ?, description = ?, done = ?
-                WHERE id = ?
+                WHERE id = ? 
                 """;
 
-        return jdbcTemplate.update(sql, subTask.getTitle(), subTask.getDescription(), subTask.getDone(), subTask.getId());
+        return jdbcTemplate.update(sql, subTask.getTitle(), subTask.getDescription(), subTask.getDone(), subTaskId);
+    }
+
+    /**
+     * Receives subtask by its id when service calls this method and send a sql query to our database to read the subtask row with
+     * that subtask id
+     *
+     * @param subTaskId id of the subtask, originally came from controller endpoint URL
+     * @return optional that either has a subtask or nothing
+     */
+    public Optional<SubTask> findSubTaskById(int subTaskId) {
+        String sql = """
+                SELECT *
+                FROM subtask
+                WHERE id = ?
+                """;
+        List<SubTask> subtasks = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(SubTask.class), subTaskId);
+
+        return subtasks.stream().findFirst();
+    }
+
+    /**
+     *  Receives subtask object when service calls this method and send a sql query to our database to delete the subtask row with
+     *  that subtask id
+     *
+     * @param subTaskId id of the subtask
+     * @return number of rows affected
+     */
+    public int delete(int subTaskId) {
+        String sql = """
+                DELETE FROM subtask
+                WHERE id = ? 
+                """;
+        return jdbcTemplate.update(sql, subTaskId);
+
     }
 
 }

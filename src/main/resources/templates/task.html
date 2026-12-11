@@ -48,7 +48,6 @@ xmlns:th="http://www.thymeleaf.org">
         <span th:text="${task.done}"></span>
     </p>
 
-   <P> Add subtask </P>
 
     <p th:if="${error}" th:text="${error}" class="error"></p>
 
@@ -76,7 +75,7 @@ xmlns:th="http://www.thymeleaf.org">
         </form>
     </dialog>
 
-
+    <h2> Subtasks: </h2>
 
     <table>
         <thead>
@@ -88,11 +87,50 @@ xmlns:th="http://www.thymeleaf.org">
         </thead>
 
         <tbody>
-        <tr th:each="task : ${tasks}">
-            <td th:text="${task.title}"></td>
-            <td th:text="${task.description}"></td>
-            <td th:if="${task.done == true}"> Completed </td>
-            <td th:unless="${task.done != false}"> Not completed</td>
+        <tr th:each="subtask : ${subtasks}">
+            <td th:text="${subtask.title}"></td>
+            <td th:text="${subtask.description}"></td>
+            <td th:if="${subtask.done == true}"> Completed </td>
+            <td th:unless="${subtask.done != false}"> Not completed</td>
+            <td>
+                <button class="buttton" type="button"
+                        th:onclick="|document.getElementById('edit-subtask-dialog-${subtask.id}').showModal()|"> Edit subtask</button>
+
+                <dialog th:id="'edit-subtask-dialog-' + ${subtask.id}">
+
+                    <h3> Edit subtask</h3>
+
+                    <form th:action="@{/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/update(projectId=${task.projectId}, taskId=${task.id}, subtaskId=${subtask.id})}" method="post">
+
+                        <label>
+                            Title:
+                            <input type="text" name="title" maxlength="100" th:value="${subtask.title}" required>
+                        </label>
+
+                        <label>
+                            Description:
+                            <textarea name="description" maxlength="250" th:value="${subtask.description}" ></textarea>
+                        </label>
+
+                        <label>
+                            Done:
+                            <input type="checkbox" name="done" th:checked="${subtask.done}">
+                        </label>
+
+                        <button class="button" type="submit"> Confirm </button>
+                        <button type="button" onclick="this.closest('dialog').close()"> Cancel </button>
+
+                    </form>
+                </dialog>
+
+            </td>
+            <td>
+                <form th:action="@{/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/delete
+                (projectId=${task.projectId}, taskId=${task.id}, subtaskId=${subtask.id})}" method="post"
+                onsubmit="return confirm('Are you sure you want to delete this subtask?')">
+                    <button type="submit"> Delete </button>
+                </form>
+            </td>
         </tr>
         </tbody>
     </table>

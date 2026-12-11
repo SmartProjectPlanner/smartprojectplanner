@@ -67,6 +67,40 @@ public class SubTaskService {
         return subTaskRepository.findAllById(taskId);
     }
 
-    
+    /**
+     * Receives a newly edited subtask and validates if it exists in the database, checks if the updated subtask task id matches
+     * the old subtask task id.
+     *
+     * Calls update method in repository
+     *
+     * @param subTask the newly updated subtask object
+     */
+    public void editSubTask(SubTask subTask, int taskId, int subtaskId) {
+        SubTask oldSubTask = subTaskRepository.findSubTaskById(subtaskId).orElseThrow(() -> new IllegalArgumentException("Subtask could not be found "));
 
+        if (taskId != oldSubTask.getTaskId()) {
+            throw new IllegalArgumentException("Task id does not match subtask. ");
+        }
+
+        validate(subTask);
+
+        subTaskRepository.update(subTask, subtaskId);
+    }
+
+    /**
+     * Receives subtask and validates if it exists in the database, checks if the subtask task id matches
+     * the old subtask task id and then deletes the subtask
+     *
+     * @param taskId id of the task
+     * @param subtaskId id of subtaskId
+     */
+    public void deleteSubTask(int taskId, int subtaskId) {
+        SubTask oldSubTask = subTaskRepository.findSubTaskById(subtaskId).orElseThrow(() -> new IllegalArgumentException("Subtask could not be found "));
+
+        if (taskId != oldSubTask.getTaskId()) {
+            throw new IllegalArgumentException("Task id does not match subtask. ");
+        }
+
+        subTaskRepository.delete(subtaskId);
+    }
 }

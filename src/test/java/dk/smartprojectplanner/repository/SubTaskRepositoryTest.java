@@ -35,6 +35,7 @@ public class SubTaskRepositoryTest {
 
     public SubTask validSubTask(int taskId) {
         SubTask subTask = new SubTask();
+        subTask.setId(1);
         subTask.setTaskId(taskId);
         subTask.setTitle("lille delopgave");
         subTask.setDescription("lille beskrivelsen");
@@ -91,5 +92,55 @@ public class SubTaskRepositoryTest {
     }
 
 
+    /**
+     * saves a subtask to the database, changes values and updates it
+     */
+    @Test
+    void updateSubTask_valid_subTaskCanBeFoundAgain() {
 
+        Project project = validProject();
+        projectRepository.save(project);
+
+        Task task = validTask(project.getId());
+        taskRepository.save(task);
+
+        SubTask subTask = validSubTask(task.getId());
+        subTaskRepository.save(subTask);
+
+        subTask.setTitle("Ny title");
+        subTask.setDescription("Ny beskrivelse");
+        subTask.setDone(true);
+
+        int rows = subTaskRepository.update(subTask, subTask.getId());
+
+        SubTask found = subTaskRepository.findSubTaskById(subTask.getId()).orElseThrow();
+        assertThat(rows).isEqualTo(1);
+        assertThat(found.getTitle()).isEqualTo("Ny title");
+        assertThat(found.getDescription()).isEqualTo("Ny beskrivelse");
+        assertThat(found.getDone()).isEqualTo(true);
+        assertThat(found.getId()).isEqualTo(subTask.getId());
+        assertThat(found.getTaskId()).isEqualTo(task.getId());
+    }
+
+    /**
+     * Deletes subtask from database with its id
+     */
+    @Test
+    void deleteSubTask_valid_canNotBeFoundAgain() {
+
+        Project project = validProject();
+        projectRepository.save(project);
+
+        Task task = validTask(project.getId());
+        taskRepository.save(task);
+
+        SubTask subTask = validSubTask(task.getId());
+        subTaskRepository.save(subTask);
+
+        int rows = subTaskRepository.delete(subTask.getId());
+
+        assertThat(rows).isEqualTo(1);
+        assertThat(subTaskRepository.findSubTaskById(subTask.getId())).isEmpty();
+        assertThat(subTaskRepository.delete(subTask.getId())).isEqualTo(0);
+    }
 }

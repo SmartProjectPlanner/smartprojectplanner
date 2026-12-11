@@ -144,7 +144,7 @@ public class TaskController {
 
         try{
             model.addAttribute("task",  taskService.getTaskById(projectId, taskId, projectManagerId));
-            model.addAttribute("tasks", subTaskService.getAllSubTaskForTask(projectId, taskId, projectManagerId));
+            model.addAttribute("subtasks", subTaskService.getAllSubTaskForTask(projectId, taskId, projectManagerId));
             return "task";
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

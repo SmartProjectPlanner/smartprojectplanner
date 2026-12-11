@@ -4,11 +4,13 @@ import dk.smartprojectplanner.model.SubTask;
 import dk.smartprojectplanner.repository.SubTaskRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +41,7 @@ public class SubTaskServiceTest {
         subTask.setTaskId(1);
         subTask.setTitle("Stor opgave");
         subTask.setDescription("Beskrivelsen");
+        subTask.setDone(false);
 
         return subTask;
     }
@@ -121,14 +124,132 @@ public class SubTaskServiceTest {
 
     }
 
+    /**
+     * Test if an edited valid subtask is saved in database
+     */
+    @Test
+    void editSubTask_validSubTask_subTaskUpdated() {
+
+        SubTask subTask = validSubTask();
+
+        when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
+
+        subTask.setTitle("Ny title");
+        subTask.setDescription("Ny beskrivelse");
+        subTask.setDone(true);
+
+        subTaskService.editSubTask(subTask, subTask.getTaskId(), subTask.getId());
+
+        ArgumentCaptor<SubTask> captor = ArgumentCaptor.forClass(SubTask.class);
+        ArgumentCaptor<Integer> captorId = ArgumentCaptor.forClass(Integer.class);
+        verify(subTaskRepository).update(captor.capture(), captorId.capture());
+
+        assertThat(captorId.getValue()).isEqualTo(1);
+        assertThat(captor.getValue().getTitle()).isEqualTo("Ny title");
+        assertThat(captor.getValue().getDescription()).isEqualTo("Ny beskrivelse");
+        assertThat(captor.getValue().getDone()).isEqualTo(true);
+
+    }
+
+    /**
+     * Task id does not match the subtasks task id and throws an exception
+     */
+    @Test
+    void editSubTask_taskIdDoesNotMatch_throwsException() {
+
+        SubTask subTask = validSubTask();
+
+        when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
+
+        subTask.setTaskId(33);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> subTaskService.editSubTask(subTask, 1, 1)
+        );
+
+        assertThat(e.getMessage()).isEqualTo("Task id does not match subtask. ");
+
+        verify(subTaskRepository, never()).update(any(SubTask.class), any(int.class));
+
+    }
+
+    /**
+     * findSubTaskById can not find the subtask provided with its id in the database, and throws an exception
+     */
+    @Test
+    void editSubTask_SubTaskByIdCanNotBeFound_throwsException() {
+
+        SubTask subTask = validSubTask();
+        subTask.setId(5);
+
+        when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.empty());
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> subTaskService.editSubTask(subTask, 1, 1));
+
+        assertThat(e.getMessage()).isEqualTo("Subtask could not be found ");
 
 
+        verify(subTaskRepository, never()).update(any(SubTask.class), any(int.class));
+    }
 
 
+    /**
+     * Finds old subtask in database, validates if task id matches old subtask task id and calls delete in repository
+     */
+    @Test
+    void deleteSubTask_validSubTask_deletesFromDatabase() {
+
+        SubTask subTask = validSubTask();
+
+        when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
+
+        subTaskService.deleteSubTask(subTask.getTaskId(), subTask.getId());
+
+        verify(subTaskRepository).delete(subTask.getId());
+
+    }
+
+    /**
+     * Finds old subtask in database, it does not find it and throws exception
+     */
+    @Test
+    void deleteSubTask_SubTaskByIdCanNotBeFound_throwsException() {
 
 
+        when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.empty());
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> subTaskService.deleteSubTask(1, 1));
+
+        assertThat(e.getMessage()).isEqualTo("Subtask could not be found ");
 
 
+        verify(subTaskRepository, never()).delete(any(int.class));
+
+    }
+
+    /**
+     * Task id does not match the subtasks task id and throws an exception
+     */
+    @Test
+    void deleteSubTask_taskIdDoesNotMatch_throwsException() {
+
+        SubTask subTask = validSubTask();
+        subTask.setTaskId(22);
+
+        when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
+
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> subTaskService.deleteSubTask(1, 1)
+        );
+
+        assertThat(e.getMessage()).isEqualTo("Task id does not match subtask. ");
+
+        verify(subTaskRepository, never()).delete(any(int.class));
+
+    }
 
 }
 
