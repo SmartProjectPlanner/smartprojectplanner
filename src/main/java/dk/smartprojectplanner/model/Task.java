@@ -21,6 +21,7 @@ public class Task {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
     private boolean done;
+    private Double requiredDailyHours;
 
     /**
      * Creates a task with all fields, used when reading a row from the database.
@@ -88,7 +89,7 @@ public class Task {
     }
 
 
-    //-----Setters-----q
+    //-----Setters-----
 
 
     public void setId(int taskId) {
@@ -121,5 +122,13 @@ public class Task {
 
     public void setDone(boolean done) {
         this.done = done;
+    }
+
+    public Double getRequiredDailyHours(){
+        return requiredDailyHours;
+    }
+
+    public void setRequiredDailyHours(Double requiredDailyHours){
+        this.requiredDailyHours = requiredDailyHours;
     }
 }

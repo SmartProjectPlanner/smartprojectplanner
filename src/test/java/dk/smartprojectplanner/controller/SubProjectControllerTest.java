@@ -1,7 +1,9 @@
 package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.SubProject;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.SubProjectService;
+import dk.smartprojectplanner.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,11 +12,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -30,6 +34,9 @@ class SubProjectControllerTest {
 
     @MockitoBean
     private SubProjectService subProjectService;
+
+    @MockitoBean
+    private TaskService taskService;
 
     /**
      * A valid form is sent to the service with the project id from the URL and the logged in
@@ -168,5 +175,44 @@ class SubProjectControllerTest {
                 .andExpect(redirectedUrl("/projects/5"))
                 .andExpect(flash().attribute("error", "The subproject does not exist."))
                 .andExpect(flash().attributeCount(1));
+    }
+
+    //----showSubProject----
+
+    /**
+     * An existing subproject and its tasks are added to the model and shown on the subproject page
+     * @throws Exception if the request cannot be performed
+     */
+    @Test
+    void showSubproject_existingSubproject_returnsSubprojectView() throws Exception{
+
+        SubProject subProject = new SubProject();
+        subProject.setId(7);
+        subProject.setProjectId(10);
+
+        Task task = new Task();
+        task.setId(5);
+        task.setProjectId(10);
+        task.setSubprojectId(7);
+
+        List<Task> tasks = List.of(task);
+
+        when(subProjectService.getSubprojectById(7, 1))
+                .thenReturn(subProject);
+        when(taskService.getTasksForSubproject(7, 1))
+                .thenReturn(tasks);
+        when(taskService.calculateRequiredDailyHoursForTask(task, 1))
+                .thenReturn(3.0);
+        when(subProjectService.getTotalTimeEstimate(7, 1))
+                .thenReturn(12.0);
+
+        mockMvc.perform(get("/projects/10/subprojects/7")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("subproject"))
+                .andExpect(model().attribute("subproject", subProject))
+                .andExpect(model().attribute("tasks", tasks))
+                .andExpect(model().attribute("subProjectTotalTimeEstimate", 12.0)
+                );
     }
 }

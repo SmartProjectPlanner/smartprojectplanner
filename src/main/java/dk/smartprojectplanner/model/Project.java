@@ -28,6 +28,8 @@ public class Project {
 
     private String shareToken;
 
+    private double totalTimeEstimate;
+
 
 
 
@@ -94,6 +96,10 @@ public class Project {
         return shareToken;
     }
 
+    public double getTotalTimeEstimate(){
+        return totalTimeEstimate;
+    }
+
 
     //-----Setters-----
 
@@ -127,5 +133,9 @@ public class Project {
 
     public void setShareToken(String shareToken) {
         this.shareToken = shareToken;
+    }
+
+    public void setTotalTimeEstimate(double totalTimeEstimate){
+        this.totalTimeEstimate = totalTimeEstimate;
     }
 }

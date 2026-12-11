@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Subproject</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}" class="navbar-button"> Dashboard</a>
+    <a th:href="@{/projects}" class="navbar-button"> Projects</a>
+    <a th:href="@{/associates}" class="navbar-button"> Associates</a>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="navbar-button">Logout</button>
+    </form>
+</nav>
+
+<main>
+    <a th:href="@{/projects/{id}(id=${subproject.projectId})}"> Back to Project</a>
+
+    <h1 th:text="${subproject.title}">Subproject Title</h1>
+
+    <p th:if="${subproject.description != null}"
+       th:text="${subproject.description}">Subproject description</p>
+
+    <p>
+        Start:
+        <span th:text="${subproject.startDate}">2026-12-01</span>
+    </p>
+
+    <p>
+        End:
+        <span th:text="${subproject.endDate}">2026-12-31</span>
+    </p>
+
+    <p>
+        Total time estimate:
+        <span th:text="${#numbers.formatDecimal(
+                subProjectTotalTimeEstimate, 1, 2)}">0.00</span>
+        hours
+    </p>
+
+    <h2>Tasks</h2>
+
+    <p th:if="${#lists.isEmpty(tasks)}">There are no tasks yet.</p>
+
+    <table th:unless="${#lists.isEmpty(tasks)}">
+        <thead>
+        <tr>
+            <th>Title</th>
+            <th>Time estimate</th>
+            <th>Required hours per day</th>
+            <th>Start date</th>
+            <th>Done</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="task : ${tasks}">
+            <td th:text="${task.title}">Title</td>
+            <td th:text="${task.timeEstimate}">8.0</td>
+            <td th:text="${#numbers.formatDecimal(task.requiredDailyHours, 1, 2)}">6.00</td>
+            <td th:text="${task.startDate}">2026-12-15</td>
+            <td th:text="${task.done} ? 'Yes' : 'No'">No</td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+<footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+    <p>Email: smp@servicedesk.com </p>
+    <p>Phone: +45 00 00 00 00 </p>
+</footer>
+</body>
+</html>

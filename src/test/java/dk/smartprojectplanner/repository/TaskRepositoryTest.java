@@ -237,6 +237,85 @@ class TaskRepositoryTest {
     }
 
     /**
+     * Tests the method for calculating the total time estimate for a project.
+     * This includes tasks directly under the project and tasks under its subprojects
+     */
+    @Test
+    void calculateTotalTimeEstimateByProjectId_includesAllProjectTasks(){
+        int projectId = createProject();
+        int subprojectId = createSubproject(projectId);
+
+        Task directTask = newTask(projectId);
+        directTask.setTimeEstimate(8);
+
+        Task subprojectTask = newTask(projectId);
+        subprojectTask.setSubprojectId(subprojectId);
+        subprojectTask.setTimeEstimate(12.5);
+
+        taskRepository.save(directTask);
+        taskRepository.save(subprojectTask);
+
+        double result = taskRepository.calculateTotalTimeEstimateByProjectId(projectId);
+
+        assertThat(result).isEqualTo(20.5);
+    }
+
+    /**
+     * Tests the method for calculating the total time estimate for a subproject
+     * This includes only the tasks under the specific subproject
+     */
+    @Test
+    void calculateTotalTimeEstimateBySubprojectId_includesOnlyItsTasks(){
+        int projectId = createProject();
+        int subprojectId1 = createSubproject(projectId);
+        int subprojectId2 = createSubproject(projectId);
+
+        Task task1 = newTask(projectId);
+        task1.setSubprojectId(subprojectId1);
+        task1.setTimeEstimate(8);
+
+        Task task2 = newTask(projectId);
+        task2.setSubprojectId(subprojectId2);
+        task2.setTimeEstimate(5);
+
+        Task directTask = newTask(projectId);
+        directTask.setTimeEstimate(10);
+
+        taskRepository.save(task1);
+        taskRepository.save(task2);
+        taskRepository.save(directTask);
+
+        double result = taskRepository.calculateTotalTimeEstimateBySubprojectId(subprojectId1);
+
+        assertThat(result).isEqualTo(8.0);
+    }
+
+    /**
+     * Tests total time estimate calculation for a project without tasks
+     */
+    @Test
+    void calculateTotalTimeEstimateByProjectId_noTasks_returnsZero(){
+        int projectId = createProject();
+
+        double result = taskRepository.calculateTotalTimeEstimateByProjectId(projectId);
+
+        assertThat(result).isEqualTo(0.0);
+    }
+
+    /**
+     * Tests total time estimate calculation for a subproject without tasks
+     */
+    @Test
+    void calculateTotalTimeEstimateBySubprojectId_noTasks_returnsZero(){
+        int projectId = createProject();
+        int subprojectId = createSubproject(projectId);
+
+        double result = taskRepository.calculateTotalTimeEstimateBySubprojectId(subprojectId);
+
+        assertThat(result).isEqualTo(0.0);
+    }
+
+    /**
      * update() writes the new values of a task to the database, including done.
      * The task is read back afterwards to check that every changed field was saved,
      * and that project_id is left as it was.

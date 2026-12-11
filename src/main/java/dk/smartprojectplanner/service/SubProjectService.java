@@ -27,6 +27,7 @@ public class SubProjectService {
      *
      * @param subProjectRepository  the repository for subprojects
      * @param projectService        the service used to find a project owned by the manager
+     * @param taskRepository the repository to find tasks and calculate time estimates
      */
     public SubProjectService(SubProjectRepository subProjectRepository, ProjectService projectService,
                              TaskRepository taskRepository) {
@@ -45,6 +46,24 @@ public class SubProjectService {
     public void createSubProject(SubProject subProject, int projectManagerId) {
         validate(subProject, projectManagerId);
         subProjectRepository.save(subProject);
+    }
+
+    /**
+     * Finds a subproject and checks that its project belongs to the logged in project manager
+     *
+     * @param subprojectId the id of the subproject
+     * @param projectManagerId the id of the logged in project manager
+     * @return the requested subproject
+     * @throws IllegalArgumentException if the subproject does not exist or access is denied
+     */
+    public SubProject getSubprojectById(int subprojectId, int projectManagerId){
+        SubProject subproject = subProjectRepository.findById(subprojectId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("The subproject does not exist."));
+
+        projectService.getProjectById(subproject.getProjectId(), projectManagerId);
+
+        return subproject;
     }
 
     /**
@@ -98,6 +117,25 @@ public class SubProjectService {
     public List<SubProject> getSubProjectsForProject(int projectId, int projectManagerId) {
         projectService.getProjectById(projectId, projectManagerId);
         return subProjectRepository.findByProjectId(projectId);
+    }
+
+    /**
+     * Gets the total time estimate for tasks under a subproject
+     * The subproject must belong to a project owned by the logged in project manager
+     * @param subprojectId the id of the subproject
+     * @param projectManagerId the id of the logged in project manager
+     * @return the subprojects total time estimate in hours
+     * @throws IllegalArgumentException if the subproject does not exist or its project belongs to another manager
+     */
+    public double getTotalTimeEstimate(int subprojectId, int projectManagerId){
+        SubProject subproject = subProjectRepository.findById(subprojectId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("The subproject does not exist.")
+                );
+
+        projectService.getProjectById(subproject.getProjectId(), projectManagerId);
+
+        return taskRepository.calculateTotalTimeEstimateBySubprojectId(subprojectId);
     }
 
     /**

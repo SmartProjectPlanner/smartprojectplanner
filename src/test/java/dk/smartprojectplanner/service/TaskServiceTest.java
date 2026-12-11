@@ -2,9 +2,12 @@ package dk.smartprojectplanner.service;
 
 
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.ProjectRepository;
+import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.WorkingDays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,6 +32,12 @@ class TaskServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+
+    @Mock
+    private WorkingDays workingDays;
+
+    @Mock
+    private SubProjectRepository subprojectRepository;
 
     @InjectMocks
     private TaskService taskService;
@@ -57,10 +66,24 @@ class TaskServiceTest {
     private Task validTask() {
         Task task = new Task();
         task.setProjectId(1);
-        task.setTitle("Min Opgave");
+        task.setTitle("My Task");
         task.setTimeEstimate(8);
         task.setStartDate(LocalDate.of(2026, 12, 15));
         return task;
+    }
+
+    /**
+     * Builds a subproject in project 1 that runs from 10th to 20th December 2026.
+     *
+     * @return a subproject with id 7
+     */
+    private SubProject subProject() {
+        SubProject subProject = new SubProject();
+        subProject.setId(7);
+        subProject.setProjectId(1);
+        subProject.setStartDate(LocalDate.of(2026, 12, 10));
+        subProject.setEndDate(LocalDate.of(2026, 12, 20));
+        return subProject;
     }
 
     //----createTask----
@@ -103,7 +126,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Titel skal være udfyldt.");
+                .hasMessage("Title must be filled out.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -117,7 +140,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Tidsestimatet skal være større end 0.");
+                .hasMessage("Time estimate must be greater than 0.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -146,7 +169,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Startdatoen kan ikke ligge før projektets startdato.");
+                .hasMessage("Start date cannot be before the projects start date.");
         verify(taskRepository, never()).save(any());
     }
 
@@ -175,9 +198,113 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.createTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Startdatoen kan ikke ligge efter projektets deadline.");
+                .hasMessage("Start date cannot be after the projects deadline.");
 
         verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    /**
+     * A task that starts inside its subproject is saved.
+     */
+    @Test
+    void createTask_startInsideSubProject_savesTask() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        taskService.createTask(task, 1);
+
+        verify(taskRepository).save(task);
+    }
+
+    /**
+     * A task that starts on the first or the last day of the subproject is valid.
+     */
+    @Test
+    void createTask_startOnSubProjectBoundaries_savesTask() {
+        Task first = validTask();
+        first.setSubprojectId(7);
+        first.setStartDate(LocalDate.of(2026, 12, 10));
+        Task last = validTask();
+        last.setSubprojectId(7);
+        last.setStartDate(LocalDate.of(2026, 12, 20));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        taskService.createTask(first, 1);
+        taskService.createTask(last, 1);
+
+        verify(taskRepository).save(first);
+        verify(taskRepository).save(last);
+    }
+
+    /**
+     * A task that starts before its subproject is rejected.
+     */
+    @Test
+    void createTask_startBeforeSubProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        task.setStartDate(LocalDate.of(2026, 12, 9));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Start date must be within the subprojects start and end date.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A task that starts after its subproject has ended is rejected.
+     */
+    @Test
+    void createTask_startAfterSubProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        task.setStartDate(LocalDate.of(2026, 12, 21));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Start date must be within the subprojects start and end date.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A subproject that does not exist is rejected.
+     */
+    @Test
+    void createTask_unknownSubProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(99);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subprojectRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Subproject does not exist.");
+        verify(taskRepository, never()).save(any());
+    }
+
+    /**
+     * A subproject in another project is rejected, so a task cannot be attached to someone else's subproject.
+     */
+    @Test
+    void createTask_subProjectInAnotherProject_throws() {
+        Task task = validTask();
+        task.setSubprojectId(7);
+        SubProject other = subProject();
+        other.setProjectId(2);
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(other));
+
+        assertThatThrownBy(() -> taskService.createTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Subproject does not belong to this project.");
+        verify(taskRepository, never()).save(any());
     }
 
     //----updateTask----
@@ -192,7 +319,7 @@ class TaskServiceTest {
         existing.setId(5);
         Task task = validTask();
         task.setId(5);
-        task.setTitle("Ny Titel");
+        task.setTitle("New Title");
         when(taskRepository.findById(5)).thenReturn(Optional.of(existing));
         when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
 
@@ -232,7 +359,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.updateTask(task, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Opgaven findes ikke.");
+                .hasMessage("The task does not exist.");
         verify(taskRepository, never()).update(any());
     }
 
@@ -281,7 +408,7 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.deleteTask(5, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Opgaven findes ikke.");
+                .hasMessage("The task does not exist.");
     }
 
     /**
@@ -327,6 +454,244 @@ class TaskServiceTest {
                 .hasMessage("You do not have access to the project.");
 
         verify(taskRepository, never()).findByProjectId(anyInt());
+    }
+
+    //----getTasksForSubproject----
+
+    /**
+     * Tasks belonging to a subproject are returned when its project is owned by the logged in project manager
+     */
+    @Test
+    void getTasksForSubproject_ownedProject_returnsTasks() {
+        SubProject subproject = new SubProject();
+        subproject.setId(7);
+        subproject.setProjectId(10);
+
+        Project project = new Project();
+        project.setId(10);
+        project.setProjectManagerId(1);
+
+        Task task = new Task();
+        task.setSubprojectId(7);
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.of(subproject));
+        when(projectRepository.findById(10))
+                .thenReturn(Optional.of(project));
+        when(taskRepository.findBySubprojectId(7))
+                .thenReturn(List.of(task));
+
+        List<Task> result = taskService.getTasksForSubproject(7,1);
+
+        assertThat(result).containsExactly(task);
+        verify(taskRepository).findBySubprojectId(7);
+    }
+
+    /**
+     * An unknown subproject is rejected and its tasks are not retrieved
+     */
+    @Test
+    void getTasksForSubproject_unknownSubproject_throws(){
+        when(subprojectRepository.findById(67))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.getTasksForSubproject(67, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The subproject does not exist.");
+
+        verify(taskRepository, never()).findBySubprojectId(anyInt());
+    }
+
+    /**
+     * A project manager cannot get tasks from a subproject belonging to another managers project
+     */
+    @Test
+    void getTasksForSubproject_otherProjectManager_throws(){
+        SubProject subproject = new SubProject();
+        subproject.setId(7);
+        subproject.setProjectId(10);
+
+        Project project = new Project();
+        project.setId(10);
+        project.setProjectManagerId(1);
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.of(subproject));
+        when(projectRepository.findById(10))
+                .thenReturn(Optional.of(project));
+
+
+        assertThatThrownBy(() -> taskService.getTasksForSubproject(7, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("You do not have access to the project.");
+
+        verify(taskRepository, never()).findBySubprojectId(anyInt());
+    }
+    //----calculateRequiredDailyHours----
+
+    /**
+     * Calculates the required daily hours: the tasks time estimate / the number of working days
+     */
+    @Test
+    void calculateRequiredDailyHours_validPeriod_returnsRequiredDailyHours(){
+        Task task = validTask();
+        task.setTimeEstimate(30);
+        LocalDate relevantEndDate = LocalDate.of(2026,12,21);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), relevantEndDate
+        )).thenReturn(5);
+
+        double result = taskService.calculateRequiredDailyHours(task, relevantEndDate);
+
+        assertThat(result).isEqualTo(6.0);
+    }
+
+    /**
+     * The result may contain decimals when
+     * the time estimate cannot be divided evenly by the number of working days
+     */
+    @Test
+    void calculateRequiredDailyHours_decimalResult_returnsDecimal(){
+        Task task = validTask();
+        task.setTimeEstimate(10);
+        LocalDate relevantEndDate = LocalDate.of(2026,12,21);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), relevantEndDate
+        )).thenReturn(3);
+
+        double result = taskService.calculateRequiredDailyHours(task, relevantEndDate);
+
+        assertThat(result).isEqualTo(10.0 / 3);
+    }
+
+    /**
+     * A period without working days is rejected because the time estimate cannot
+     * be divided by zero working days
+     */
+    @Test
+    void calculateRequiredDailyHours_noWorkingDays_throws(){
+        Task task = validTask();
+        LocalDate relevantEndDate = LocalDate.of(2026,12,20);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), relevantEndDate
+        )).thenReturn(0);
+
+        assertThatThrownBy(() -> taskService.calculateRequiredDailyHours(task, relevantEndDate))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The period must contain at least one working day.");
+    }
+
+    /**
+     * A task without a subproject uses the projects deadline when calculating
+     * the required daily hours per day
+     */
+    @Test
+    void calculateRequiredDailyHours_directProjectTask_usesProjectDeadline(){
+        Task task = validTask();
+        task.setSubprojectId(null);
+        task.setTimeEstimate(30);
+
+        Project project = project();
+        LocalDate projectDeadline = project.getDeadline();
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(workingDays.countDaysBetween(task.getStartDate(), projectDeadline
+        )).thenReturn(5);
+
+        double result = taskService.calculateRequiredDailyHoursForTask(task, 1);
+
+        assertThat(result).isEqualTo(6.0);
+
+        verify(subprojectRepository, never()).findById(anyInt());
+    }
+
+    /**
+     * A task belonging to a subproject uses the subprojects end date
+     * instead of the projects deadline
+     */
+    @Test
+    void calculateRequiredDailyHours_subProjectTask_subProjectEndDate(){
+        Task task = validTask();
+        task.setSubprojectId(7);
+        task.setTimeEstimate(30);
+
+        Project project = project();
+
+        SubProject subproject = mock(SubProject.class);
+        LocalDate subprojectEndDate = LocalDate.of(2026,12,19);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.of(subproject));
+
+        when(subproject.getProjectId())
+                .thenReturn(task.getProjectId());
+
+        when(subproject.getEndDate())
+                .thenReturn(subprojectEndDate);
+
+        when(workingDays.countDaysBetween(
+                task.getStartDate(),
+                subprojectEndDate
+        )).thenReturn(3);
+
+        double result = taskService.calculateRequiredDailyHoursForTask(task, 1);
+
+        assertThat(result).isEqualTo(10.0);
+
+        verify(workingDays).countDaysBetween(task.getStartDate(), subprojectEndDate);
+    }
+    /**
+     * A task referring to a subproject that does not exist gets rejected
+     */
+    @Test
+    void calculateRequiredDailyHours_unknownSubproject_throws(){
+        Task task = validTask();
+        task.setSubprojectId(7);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project()));
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.calculateRequiredDailyHoursForTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The subproject does not exist.");
+
+        //verifies that the calculation never starts because the subproject is never found
+        verifyNoInteractions(workingDays);
+    }
+
+    /**
+     * Tests that a task cannot use the end date of a subproject belonging to
+     * another project and no calculation is performed
+     */
+    @Test
+    void calculateRequiredDailyHours_wrongSubproject_throws(){
+        Task task = validTask();
+        task.setSubprojectId(7);
+
+        SubProject subproject = mock(SubProject.class);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project()));
+
+        when(subprojectRepository.findById(7))
+                .thenReturn(Optional.of(subproject));
+
+        when(subproject.getProjectId())
+                .thenReturn(2);
+
+        assertThatThrownBy(() -> taskService.calculateRequiredDailyHoursForTask(task, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The subproject does not belong to the project.");
+
+        verifyNoInteractions(workingDays);
     }
 
     /**
