@@ -3,6 +3,7 @@ package dk.smartprojectplanner.controller;
 import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
 import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.TaskAssignment;
 import dk.smartprojectplanner.service.AssociateService;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.ProjectService;
@@ -15,7 +16,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Handles the pages and actions related to projects
@@ -134,6 +137,8 @@ public class ProjectController {
      * The tasks of the project are added to the model.
      * The subprojects of the project are added to the model.
      * Each task is given its calculated required daily hours before being sent to the project page
+     * The associates assigned to each task (with planned hours per day) are added to the model
+     * The total planned hours per day of each associate on the project is added to the model
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -182,10 +187,33 @@ public class ProjectController {
 
             //Creates a list with assigned id's
             List<Integer> assignedIds = new ArrayList<>();
+            //The total planned hours per day for each associate, with the associate id as key
+            Map<Integer, Double> plannedHours = new HashMap<>();
             for (Associate projectAssociate : projectAssociates) {
                 assignedIds.add(projectAssociate.getId());
+                plannedHours.put(projectAssociate.getId(),
+                        taskService.getTotalPlannedHoursPerDay(projectAssociate.getId()));
             }
             model.addAttribute("assignedIds", assignedIds);
+            model.addAttribute("plannedHours", plannedHours);
+
+            //Finds the associates and planned hours for each task, with the task id as key
+            Map<Integer, List<TaskAssignment>> taskAssignments = new HashMap<>();
+            //The ids of the associates on each task, used to grey out the associates already on a task
+            Map<Integer, List<Integer>> taskAssignedIds = new HashMap<>();
+
+            for (Task task : tasks) {
+                List<TaskAssignment> assignments = taskService.getAssignmentsForTask(task.getId(), projectManagerId);
+                List<Integer> associateIds = new ArrayList<>();
+
+                for (TaskAssignment assignment : assignments) {
+                    associateIds.add(assignment.getAssociate().getId());
+                }
+                taskAssignments.put(task.getId(), assignments);
+                taskAssignedIds.put(task.getId(), associateIds);
+            }
+            model.addAttribute("taskAssignments", taskAssignments);
+            model.addAttribute("taskAssignedIds", taskAssignedIds);
 
             return "project";
         } catch (IllegalArgumentException e) {

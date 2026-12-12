@@ -27,7 +27,6 @@ public class TaskAssignmentRepository {
 
     /**
      * Assigns an associate to a task with a number of planned hours per day.
-     * Throws a DuplicateKeyException if the associate is already assigned to the task.
      * @param taskId id of the task
      * @param associateId id of the associate
      * @param plannedHoursPerDay hours per day the associate is planned to work on the task
@@ -163,5 +162,23 @@ public class TaskAssignmentRepository {
             return 0;
         }
         return hours.get(0);
+    }
+
+    /**
+     * Adds up the planned hours per day of an associate on all tasks that are not done.
+     *
+     * @param associateId id of the associate
+     * @return the total planned hours per day, 0 if the associate has no unfinished tasks
+     */
+    public double findTotalPlannedHoursPerDay(int associateId) {
+        String sql = """
+            SELECT COALESCE(SUM(task_assignment.planned_hours_per_day), 0)
+            FROM task_assignment
+            INNER JOIN task ON task_assignment.task_id = task.id
+            WHERE task_assignment.associate_id = ?
+              AND task.done = FALSE
+            """;
+
+        return jdbcTemplate.queryForObject(sql, Double.class, associateId);
     }
 }

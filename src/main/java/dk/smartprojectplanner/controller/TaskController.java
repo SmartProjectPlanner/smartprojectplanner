@@ -8,6 +8,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -111,6 +112,86 @@ public class TaskController {
                              RedirectAttributes redirectAttributes) {
         try {
             taskService.deleteTask(taskId, (int) session.getAttribute("userId"));
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/projects/" + projectId;
+    }
+    /**
+     * Assigns an associate to a task with planned hours per day.
+     * If the service rejects the plan, for example because of the associate's capacity,
+     * the error message is shown on the project page.
+     *
+     * @param projectId id of the project, used to redirect back to its page
+     * @param taskId id of the task
+     * @param associateId id of the associate chosen in the form
+     * @param plannedHoursPerDay planned hours per day entered in the form
+     * @param session the session with the logged in project manager
+     * @param redirectAttributes carries the success or error message to the next page
+     * @return redirect to the project page
+     */
+    @PostMapping("/projects/{projectId}/tasks/{taskId}/associates")
+    public String assignAssociate(@PathVariable int projectId,
+                                  @PathVariable int taskId,
+                                  @RequestParam int associateId,
+                                  @RequestParam double plannedHoursPerDay,
+                                  HttpSession session,
+                                  RedirectAttributes redirectAttributes) {
+        try {
+            taskService.assignAssociate(taskId, associateId, plannedHoursPerDay, (int) session.getAttribute("userId"));
+            redirectAttributes.addFlashAttribute("successMessage", "Associate was assigned to the task.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/projects/" + projectId;
+    }
+
+    /**
+     * Changes the planned hours per day for an associate on a task.
+     *
+     * @param projectId id of the project, used to redirect back to its page
+     * @param taskId id of the task
+     * @param associateId id of the associate
+     * @param plannedHoursPerDay the new planned hours per day
+     * @param session the session with the logged in project manager
+     * @param redirectAttributes carries the success or error message to the next page
+     * @return redirect to the project page
+     */
+    @PostMapping("/projects/{projectId}/tasks/{taskId}/associates/{associateId}/update")
+    public String updatePlannedHours(@PathVariable int projectId,
+                                     @PathVariable int taskId,
+                                     @PathVariable int associateId,
+                                     @RequestParam double plannedHoursPerDay,
+                                     HttpSession session,
+                                     RedirectAttributes redirectAttributes) {
+        try {
+            taskService.updatePlannedHours(taskId, associateId, plannedHoursPerDay, (int) session.getAttribute("userId"));
+            redirectAttributes.addFlashAttribute("successMessage", "Planned hours were updated.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/projects/" + projectId;
+    }
+
+    /**
+     * Removes an associate from a task.
+     *
+     * @param projectId          id of the project, used to redirect back to its page
+     * @param taskId             id of the task
+     * @param associateId        id of the associate
+     * @param session            the session with the logged in project manager
+     * @param redirectAttributes carries the success or error message to the next page
+     * @return redirect to the project page
+     */
+    @PostMapping("/projects/{projectId}/tasks/{taskId}/associates/{associateId}/remove")
+    public String unassignAssociate(@PathVariable int projectId,
+                                    @PathVariable int taskId,
+                                    @PathVariable int associateId,
+                                    HttpSession session,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            taskService.unassignAssociate(taskId, associateId, (int) session.getAttribute("userId"));
+            redirectAttributes.addFlashAttribute("successMessage", "Associate was removed from the task.");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }

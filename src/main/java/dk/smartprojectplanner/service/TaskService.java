@@ -1,16 +1,14 @@
 package dk.smartprojectplanner.service;
 
 
-import dk.smartprojectplanner.model.Project;
-import dk.smartprojectplanner.model.SubProject;
-import dk.smartprojectplanner.model.Task;
-import dk.smartprojectplanner.repository.ProjectRepository;
-import dk.smartprojectplanner.repository.SubProjectRepository;
-import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.model.*;
+import dk.smartprojectplanner.repository.*;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Business logic for tasks. Validates a task before it is saved.
@@ -22,6 +20,9 @@ public class TaskService {
     private final ProjectRepository projectRepository;
     private final WorkingDays workingDays;
     private final SubProjectRepository subprojectRepository;
+    private final TaskAssignmentRepository taskAssignmentRepository;
+    private final AssociateRepository associateRepository;
+    private final ProjectAssociateRepository projectAssociateRepository;
 
 
     /**
@@ -32,13 +33,24 @@ public class TaskService {
      * @param taskRepository    the repository for tasks
      * @param projectRepository the repository for projects
      * @param workingDays the utility for calculating working days
+     * @param subprojectRepository the repository for subprojects
+     * @param associateRepository the repository for associates
+     * @param projectAssociateRepository the repository for a projects associates
+     * @param taskAssignmentRepository the repository for a tasks associates
      */
     public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
-                       WorkingDays workingDays, SubProjectRepository subprojectRepository) {
+                       WorkingDays workingDays, SubProjectRepository subprojectRepository,
+                       TaskAssignmentRepository taskAssignmentRepository,
+                       AssociateRepository associateRepository,
+                       ProjectAssociateRepository projectAssociateRepository) {
+
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.workingDays = workingDays;
         this.subprojectRepository = subprojectRepository;
+        this.taskAssignmentRepository = taskAssignmentRepository;
+        this.associateRepository = associateRepository;
+        this.projectAssociateRepository = projectAssociateRepository;
     }
 
     /**
@@ -203,4 +215,259 @@ public class TaskService {
         return task.getTimeEstimate() / numberOfWorkingDays;
     }
 
+
+    /**
+     * Assigns an associate to a task with a number of planned hours per day.
+     * @param taskId id of the task
+     * @param associateId id of the associate
+     * @param plannedHoursPerDay hours per day the associate is planned to work on the task
+     * @param projectManagerId id of the project manager
+     */
+    public void assignAssociate(int taskId, int associateId, double plannedHoursPerDay, int projectManagerId) {
+        Task task = getOwnedTask(taskId, projectManagerId);
+
+        validatePlannedHours(plannedHoursPerDay);
+
+        Associate associate = getAssociate(associateId);
+
+        checkAssociateDailyCapacity(plannedHoursPerDay, associate);
+
+        if (!projectAssociateRepository.isAssigned(task.getProjectId(), associateId)) {
+            throw new IllegalArgumentException("The associate must be assigned to the project before being assigned to a task.");
+        }
+        if (taskAssignmentRepository.isAssigned(taskId, associateId)) {
+            throw new IllegalArgumentException("The associate is already assigned to this task.");
+        }
+
+        checkCapacity(task, associate, plannedHoursPerDay);
+
+        taskAssignmentRepository.assign(taskId, associateId, plannedHoursPerDay);
+    }
+
+    /**
+     * Changes the planned hours per day for an associate on a task.
+     * The same as when assigning an associate, but the associate's "old" hours on the task are not counted.
+     * @param taskId id of the task
+     * @param associateId id of the associate
+     * @param plannedHoursPerDay the new number of planned hours per day
+     * @param projectManagerId id of the logged in project manager
+     */
+    public void updatePlannedHours(int taskId, int associateId, double plannedHoursPerDay, int projectManagerId) {
+        Task task = getOwnedTask(taskId, projectManagerId);
+
+        validatePlannedHours(plannedHoursPerDay);
+
+        Associate associate = getAssociate(associateId);
+
+        checkAssociateDailyCapacity(plannedHoursPerDay, associate);
+
+        if (!taskAssignmentRepository.isAssigned(taskId, associateId)) {
+            throw new IllegalArgumentException("The associate is not assigned to this task.");
+        }
+
+        checkCapacity(task, associate, plannedHoursPerDay);
+
+        taskAssignmentRepository.updatePlannedHours(taskId, associateId, plannedHoursPerDay);
+    }
+
+    /**
+     * Removes an associate from a task.
+     * @param taskId id of the task
+     * @param associateId id of the associate
+     * @param projectManagerId id of the logged in project manager
+     */
+    public void unassignAssociate(int taskId, int associateId, int projectManagerId) {
+        getOwnedTask(taskId, projectManagerId);
+
+        boolean removed = taskAssignmentRepository.unassign(taskId, associateId);
+
+        if (!removed) {
+            throw new IllegalArgumentException("The associate is not assigned to this task.");
+        }
+    }
+
+    /**
+     * Gets the associates assigned to a task, each with the planned hours per day.
+     * @param taskId id of the task
+     * @param projectManagerId id of the logged in project manager
+     * @return a list of assignments, empty if no one is assigned
+     */
+    public List<TaskAssignment> getAssignmentsForTask(int taskId, int projectManagerId) {
+        getOwnedTask(taskId, projectManagerId);
+
+        return taskAssignmentRepository.findAssignmentsByTaskId(taskId);
+    }
+
+    /**
+     * Finds a task and checks that its project belongs to the project manager.
+     */
+    private Task getOwnedTask(int taskId, int projectManagerId) {
+        Optional<Task> optionalTask = taskRepository.findById(taskId);
+
+        if (optionalTask.isEmpty()) {
+            throw new IllegalArgumentException("The task does not exist.");
+        }
+        Task task = optionalTask.get();
+
+        getOwnedProject(task.getProjectId(), projectManagerId);
+
+        return task;
+    }
+
+    /**
+     * Finds an associate, or throws an exception if the associate does not exist.
+     */
+    private Associate getAssociate(int associateId) {
+        Optional<Associate> optionalAssociate = associateRepository.findById(associateId);
+
+        if (optionalAssociate.isEmpty()) {
+            throw new IllegalArgumentException("Associate with id: " + associateId + " was not found");
+        }
+        return optionalAssociate.get();
+    }
+
+    /**
+     * Private helping method to validate planned hours, they must be greater than 0.
+     */
+    private void validatePlannedHours(double plannedHoursPerDay) {
+        if (plannedHoursPerDay <= 0) {
+            throw new IllegalArgumentException("Planned hours per day must be greater than 0.");
+        }
+    }
+
+    /**
+     * An associate's planned hours on one task cannot be higher than the associate's daily working hours.
+     */
+    private void checkAssociateDailyCapacity(double plannedHoursPerDay, Associate associate) {
+        if (plannedHoursPerDay > associate.getWorkingHoursPerDay()) {
+            throw new IllegalArgumentException("Planned hours per day cannot be higher than the daily capacity of "
+                    + associate.getName() + " (" + associate.getWorkingHoursPerDay() + " hours).");
+        }
+    }
+
+    /**
+     * Calculates the expected end date of a task.
+     * Necessary working days = total time estimate / total planned hours per day, rounded up.
+     * @param task the task with the start date and time estimate
+     * @param totalPlannedHoursPerDay the sum of the planned hours per day of all associates on the task
+     * @return the expected end date of the task, if there is no planned hours on the task it throws exception.
+     */
+    public LocalDate calculateExpectedEndDate(Task task, double totalPlannedHoursPerDay) {
+        if (totalPlannedHoursPerDay <= 0) {
+            throw new IllegalArgumentException("The task is not planned, so it has no expected end date.");
+        }
+
+        int necessaryWorkingDays = (int) Math.ceil(task.getTimeEstimate() / totalPlannedHoursPerDay);
+
+        if (necessaryWorkingDays < 1) {
+            necessaryWorkingDays = 1;
+        }
+        return workingDays.calculateEndDate(task.getStartDate(), necessaryWorkingDays);
+    }
+
+    /**
+     * Gets the total planned hours per day of an associate on all tasks that are not done.
+     * @param associateId id of the associate
+     * @return the total planned hours per day
+     */
+    public double getTotalPlannedHoursPerDay(int associateId) {
+        return taskAssignmentRepository.findTotalPlannedHoursPerDay(associateId);
+    }
+
+    /**
+     * Checks that the associate is not overloaded on any working day.
+     * @param task the task the associate is planned on
+     * @param associate the associate
+     * @param plannedHoursPerDay the new planned hours per day for the associate on the task
+     */
+    private void checkCapacity(Task task, Associate associate, double plannedHoursPerDay) {
+        // The new hours + the hours the other associates already have on this task
+        double totalOnThisTask = plannedHoursPerDay
+                + getTotalPlannedHours(task) - getHoursForAssociate(task, associate);
+        LocalDate endDate = calculateExpectedEndDate(task, totalOnThisTask);
+
+        // For each of the associate's other tasks we find the expected end date and the associate's hours.
+        // The lists have the same order, so index 0 in both of them belongs to the first other task.
+        List<Task> otherTasks = getOtherTasksForAssociate(task, associate);
+        List<LocalDate> otherEndDates = new ArrayList<>();
+        List<Double> otherHours = new ArrayList<>();
+
+        for (Task otherTask : otherTasks) {
+            otherEndDates.add(calculateExpectedEndDate(otherTask, getTotalPlannedHours(otherTask)));
+            otherHours.add(getHoursForAssociate(otherTask, associate));
+        }
+
+        for (LocalDate day = task.getStartDate(); !day.isAfter(endDate); day = day.plusDays(1)) {
+
+            // Weekends have no working hours, so they are skipped
+            if (workingDays.isWorkingDay(day)) {
+                double plannedThisDay = plannedHoursPerDay
+                        + getHoursOnOtherTasks(day, otherTasks, otherEndDates, otherHours);
+
+                if (plannedThisDay > associate.getWorkingHoursPerDay()) {
+                    throw new IllegalArgumentException("Capacity exceeded on " + day + ": "
+                            + associate.getName() + " would be planned for " + plannedThisDay
+                            + " hours, but only works " + associate.getWorkingHoursPerDay() + " hours per day.");
+                }
+            }
+        }
+    }
+
+    /**
+     * Adds up the planned hours per day of all associates on a task.
+     */
+    private double getTotalPlannedHours(Task task) {
+        double total = 0;
+
+        for (TaskAssignment assignment : taskAssignmentRepository.findAssignmentsByTaskId(task.getId())) {
+            total += assignment.getPlannedHoursPerDay();
+        }
+        return total;
+    }
+
+    /**
+     * Finds the planned hours per day of one associate on a task, or 0 if the associate is not on the task.
+     */
+    private double getHoursForAssociate(Task task, Associate associate) {
+        for (TaskAssignment assignment : taskAssignmentRepository.findAssignmentsByTaskId(task.getId())) {
+            if (assignment.getAssociate().getId() == associate.getId()) {
+                return assignment.getPlannedHoursPerDay();
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Adds up the associate's planned hours on the other tasks that are active on the given day.
+     * A task is active from its start date to its expected end date.
+     */
+    private double getHoursOnOtherTasks(LocalDate day, List<Task> otherTasks,
+                                        List<LocalDate> otherEndDates, List<Double> otherHours) {
+        double hours = 0;
+
+        for (int i = 0; i < otherTasks.size(); i++) {
+            boolean started = !day.isBefore(otherTasks.get(i).getStartDate());
+            boolean notEnded = !day.isAfter(otherEndDates.get(i));
+
+            if (started && notEnded) {
+                hours += otherHours.get(i);
+            }
+        }
+        return hours;
+    }
+
+    /**
+     * Finds the associate's unfinished tasks, except the task we are planning on.
+     * The task itself is left out, because its plan is calculated from the new hours.
+     */
+    private List<Task> getOtherTasksForAssociate(Task task, Associate associate) {
+        List<Task> otherTasks = new ArrayList<>();
+
+        for (Task assignedTask : taskAssignmentRepository.findUnfinishedTasksByAssociateId(associate.getId())) {
+            if (assignedTask.getId() != task.getId()) {
+                otherTasks.add(assignedTask);
+            }
+        }
+        return otherTasks;
+    }
 }

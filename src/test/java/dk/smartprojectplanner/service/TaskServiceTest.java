@@ -4,9 +4,9 @@ package dk.smartprojectplanner.service;
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
-import dk.smartprojectplanner.repository.ProjectRepository;
-import dk.smartprojectplanner.repository.SubProjectRepository;
-import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.model.Associate;
+import dk.smartprojectplanner.model.TaskAssignment;
+import dk.smartprojectplanner.repository.*;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +38,15 @@ class TaskServiceTest {
 
     @Mock
     private SubProjectRepository subprojectRepository;
+
+    @Mock
+    private TaskAssignmentRepository taskAssignmentRepository;
+
+    @Mock
+    private AssociateRepository associateRepository;
+
+    @Mock
+    private ProjectAssociateRepository projectAssociateRepository;
 
     @InjectMocks
     private TaskService taskService;
@@ -621,5 +630,309 @@ class TaskServiceTest {
                 .hasMessage("The subproject does not belong to the project.");
 
         verifyNoInteractions(workingDays);
+    }
+
+    /**
+     * Creates a task with id 20 in project 1 and sets start date
+     * @return a task in project 1
+     */
+    private Task task() {
+        Task task = new Task();
+        task.setId(20);
+        task.setProjectId(1);
+        task.setTitle("My Task");
+        task.setTimeEstimate(8);
+        task.setStartDate(LocalDate.of(2026, 12, 15));
+        return task;
+    }
+
+    /**
+     * Creates another task in project 1
+     * @param id the id of the task
+     * @param startDate the start date of the task
+     * @return a task in project 1
+     */
+    private Task otherTask(int id, LocalDate startDate) {
+        Task task = new Task();
+        task.setId(id);
+        task.setProjectId(1);
+        task.setTitle("Other Task");
+        task.setTimeEstimate(8);
+        task.setStartDate(startDate);
+        return task;
+    }
+
+    /**
+     * Creates an associate with id 5 who works 8 hours per day.
+     * @return an associate
+     */
+    private Associate associate() {
+        Associate associate = new Associate();
+        associate.setId(5);
+        associate.setName("Tester Torsten");
+        associate.setEmail("TT@spp.dk");
+        associate.setWorkingHoursPerDay(8.0);
+        return associate;
+    }
+
+
+
+    /**
+     * Tests that an associate on the project with no other tasks is assigned correctly.
+     */
+    @Test
+    void assignAssociate_validInput_assignsAssociate() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(projectAssociateRepository.isAssigned(1, 5)).thenReturn(true);
+        when(workingDays.isWorkingDay(any())).thenReturn(true);
+        when(workingDays.calculateEndDate(LocalDate.of(2026, 12, 15), 2)).thenReturn(LocalDate.of(2026, 12, 16));
+
+        taskService.assignAssociate(20, 5, 4.0, 1);
+
+        verify(taskAssignmentRepository).assign(20, 5, 4.0);
+    }
+
+
+    /**
+     * Tests that two tasks on the same days that add up to 8 hours still assigns and is allowed.
+     */
+    @Test
+    void assignAssociate_capacityExactlyReached_assignsAssociate() {
+        Task other = otherTask(30, LocalDate.of(2026, 12, 14));
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(projectAssociateRepository.isAssigned(1, 5)).thenReturn(true);
+        when(workingDays.isWorkingDay(any())).thenReturn(true);
+        when(workingDays.calculateEndDate(LocalDate.of(2026, 12, 15), 2)).thenReturn(LocalDate.of(2026, 12, 16));
+        when(workingDays.calculateEndDate(LocalDate.of(2026, 12, 14), 2)).thenReturn(LocalDate.of(2026, 12, 15));
+        when(taskAssignmentRepository.findUnfinishedTasksByAssociateId(5)).thenReturn(List.of(other));
+        when(taskAssignmentRepository.findAssignmentsByTaskId(20)).thenReturn(List.of());
+        when(taskAssignmentRepository.findAssignmentsByTaskId(30))
+                .thenReturn(List.of(new TaskAssignment(associate(), 4.0)));
+
+        taskService.assignAssociate(20, 5, 4.0, 1);
+
+        verify(taskAssignmentRepository).assign(20, 5, 4.0);
+    }
+
+
+    /**
+     * Tests that planned hours higher than the associate's daily capacity throws exception.
+     */
+    @Test
+    void assignAssociate_plannedHoursHigherThanDailyCapacity_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 9.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Planned hours per day cannot be higher than the daily capacity of Tester Torsten (8.0 hours).");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+    /**
+     * Tests that an unknown task throws exception and nothing is assigned.
+     */
+    @Test
+    void assignAssociate_unknownTask_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 4.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The task does not exist.");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+    /**
+     * Tests that a project manager cannot assign associates to tasks in another manager's project.
+     */
+    @Test
+    void assignAssociate_projectOwnedByOtherManager_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 4.0, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("You do not have access to the project.");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+    /**
+     * Tests that planned hours of 0 throws exception.
+     */
+    @Test
+    void assignAssociate_plannedHoursZero_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Planned hours per day must be greater than 0.");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+    /**
+     * Tests that an unknown associate is throws exception and nothing is assigned.
+     */
+    @Test
+    void assignAssociate_unknownAssociate_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 4.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Associate with id: 5 was not found");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+    /**
+     * Tests that an associate who is not on the project cannot be assigned to one of its tasks.
+     */
+    @Test
+    void assignAssociate_associateNotOnProject_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(projectAssociateRepository.isAssigned(1, 5)).thenReturn(false);
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 4.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The associate must be assigned to the project before being assigned to a task.");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+    /**
+     * Tests that an associate who is already on the task is not assigned twice.
+     */
+    @Test
+    void assignAssociate_alreadyAssignedToTask_throwsAndDoesNotAssign() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(projectAssociateRepository.isAssigned(1, 5)).thenReturn(true);
+        when(taskAssignmentRepository.isAssigned(20, 5)).thenReturn(true);
+
+        assertThatThrownBy(() -> taskService.assignAssociate(20, 5, 4.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The associate is already assigned to this task.");
+
+        verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
+    }
+
+
+
+    /**
+     * Tests that new hours from task together with another task's hours exceed the working day throws exception.
+     */
+    @Test
+    void updatePlannedHours_exceedsCapacity_throwsAndDoesNotUpdate() {
+        Task other = otherTask(30, LocalDate.of(2026, 12, 15));
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(taskAssignmentRepository.isAssigned(20, 5)).thenReturn(true);
+        when(workingDays.isWorkingDay(any())).thenReturn(true);
+        when(workingDays.calculateEndDate(LocalDate.of(2026, 12, 15), 2)).thenReturn(LocalDate.of(2026, 12, 16));
+        when(taskAssignmentRepository.findUnfinishedTasksByAssociateId(5)).thenReturn(List.of(other));
+        when(taskAssignmentRepository.findAssignmentsByTaskId(20))
+                .thenReturn(List.of(new TaskAssignment(associate(), 4.0)));
+        when(taskAssignmentRepository.findAssignmentsByTaskId(30))
+                .thenReturn(List.of(new TaskAssignment(associate(), 5.0)));
+
+        assertThatThrownBy(() -> taskService.updatePlannedHours(20, 5, 4.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Capacity exceeded on 2026-12-15");
+
+        verify(taskAssignmentRepository, never()).updatePlannedHours(anyInt(), anyInt(), anyDouble());
+    }
+
+
+
+    /**
+     * An associate who is not on the task cannot get new planned hours.
+     */
+    @Test
+    void updatePlannedHours_associateNotOnTask_throwsAndDoesNotUpdate() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(associateRepository.findById(5)).thenReturn(Optional.of(associate()));
+        when(taskAssignmentRepository.isAssigned(20, 5)).thenReturn(false);
+
+        assertThatThrownBy(() -> taskService.updatePlannedHours(20, 5, 4.0, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The associate is not assigned to this task.");
+
+        verify(taskAssignmentRepository, never()).updatePlannedHours(anyInt(), anyInt(), anyDouble());
+    }
+
+
+    /**
+     * An associate on the task is removed from it.
+     */
+    @Test
+    void unassignAssociate_assignedAssociate_removesAssociate() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(taskAssignmentRepository.unassign(20, 5)).thenReturn(true);
+
+        taskService.unassignAssociate(20, 5, 1);
+
+        verify(taskAssignmentRepository).unassign(20, 5);
+    }
+
+    /**
+     * Removing an associate who is not on the task throws exception.
+     */
+    @Test
+    void unassignAssociate_associateNotOnTask_throwsException() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(taskAssignmentRepository.unassign(20, 5)).thenReturn(false);
+
+        assertThatThrownBy(() -> taskService.unassignAssociate(20, 5, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The associate is not assigned to this task.");
+    }
+
+
+    /**
+     * The assignments of a task in the manager's own project are returned.
+     */
+    @Test
+    void getAssignmentsForTask_ownTask_returnsAssignments() {
+        TaskAssignment assignment = new TaskAssignment(associate(), 4.0);
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+        when(taskAssignmentRepository.findAssignmentsByTaskId(20)).thenReturn(List.of(assignment));
+
+        List<TaskAssignment> result = taskService.getAssignmentsForTask(20, 1);
+
+        assertThat(result).containsExactly(assignment);
+    }
+
+    /**
+     * A manager cannot see the assignments of a task in another manager's project.
+     */
+    @Test
+    void getAssignmentsForTask_projectOwnedByOtherManager_throwsAndDoesNotLookUp() {
+        when(taskRepository.findById(20)).thenReturn(Optional.of(task()));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
+
+        assertThatThrownBy(() -> taskService.getAssignmentsForTask(20, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("You do not have access to the project.");
+
+        verify(taskAssignmentRepository, never()).findAssignmentsByTaskId(anyInt());
     }
 }

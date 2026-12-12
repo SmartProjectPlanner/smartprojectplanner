@@ -4,6 +4,7 @@ import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
 import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.model.TaskAssignment;
 import dk.smartprojectplanner.service.AssociateService;
 import dk.smartprojectplanner.service.ProjectService;
 import dk.smartprojectplanner.service.SubProjectService;
@@ -16,6 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -446,6 +448,7 @@ class ProjectControllerTest {
                 .andExpect(redirectedUrl("/projects/5"))
                 .andExpect(flash().attribute("error", "The associate is not assigned to this project"));
     }
+
     /**
      * Builds an associate with the given id.
      */
@@ -457,5 +460,92 @@ class ProjectControllerTest {
         associate.setWorkingHoursPerDay(8.0);
         return associate;
     }
-}
 
+
+    /**
+     * GET /projects/{projectId} puts the assignments of each task, and the ids of the assigned associates,
+     * in the model, so the page can show them and gray out associates already on a task.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_addsTaskAssignmentsAndAssignedIdsToModel() throws Exception {
+        Task task = new Task();
+        task.setId(20);
+        Associate associate = new Associate(5, "Tester Torsten", "TT@spp.dk", 8.0);
+        TaskAssignment assignment = new TaskAssignment(associate, 4.0);
+
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(task));
+        when(taskService.getAssignmentsForTask(20, 1)).thenReturn(List.of(assignment));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(view().name("project"))
+                .andExpect(model().attribute("taskAssignments", Map.of(20, List.of(assignment))))
+                .andExpect(model().attribute("taskAssignedIds", Map.of(20, List.of(5))));
+    }
+
+    /**
+     * A task without assignments gets empty lists, so the page still opens.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_taskWithoutAssignments_addsEmptyLists() throws Exception {
+        Task task = new Task();
+        task.setId(20);
+
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(task));
+        when(taskService.getAssignmentsForTask(20, 1)).thenReturn(List.of());
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("taskAssignments", Map.of(20, List.of())))
+                .andExpect(model().attribute("taskAssignedIds", Map.of(20, List.of())));
+    }
+
+    /**
+     * Each task gets its own assignments in the maps, with the task id as key.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_twoTasks_eachTaskGetsItsOwnAssignments() throws Exception {
+        Task first = new Task();
+        first.setId(20);
+        Task second = new Task();
+        second.setId(21);
+        TaskAssignment firstAssignment = new TaskAssignment(new Associate(5, "Tester Torsten", "TT@spp.dk", 8.0), 4.0);
+        TaskAssignment secondAssignment = new TaskAssignment(new Associate(6, "Tester Trine", "TTrine@spp.dk", 8.0), 2.0);
+
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(first, second));
+        when(taskService.getAssignmentsForTask(20, 1)).thenReturn(List.of(firstAssignment));
+        when(taskService.getAssignmentsForTask(21, 1)).thenReturn(List.of(secondAssignment));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("taskAssignments",
+                        Map.of(20, List.of(firstAssignment), 21, List.of(secondAssignment))))
+                .andExpect(model().attribute("taskAssignedIds", Map.of(20, List.of(5), 21, List.of(6))));
+    }
+
+    /**
+     * If the assignments of a task cannot be read, the user is sent to the dashboard with an error message.
+     * @throws Exception if the request fails
+     */
+    @Test
+    void showProject_assignmentsThrowException_redirectsToDashboardWithError() throws Exception {
+        Task task = new Task();
+        task.setId(20);
+
+        when(projectService.getProjectById(5, 1)).thenReturn(new Project());
+        when(taskService.getTasksForProject(5, 1)).thenReturn(List.of(task));
+        when(taskService.getAssignmentsForTask(20, 1))
+                .thenThrow(new IllegalArgumentException("The task does not exist."));
+
+        mockMvc.perform(get("/projects/5").sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("error", "The task does not exist."));
+    }
+}
