@@ -693,4 +693,65 @@ class TaskServiceTest {
 
         verifyNoInteractions(workingDays);
     }
+
+    /**
+     * Sets task and project ids and finds task by id when calling service class, and checks if the id's matches
+     *
+     */
+    @Test
+    void getTaskById_existingProject_returnsTask() {
+        Task task = validTask();
+        task.setId(1);
+        Project project = project();
+        project.setId(1);
+        project.setProjectManagerId(1);
+
+        when(taskRepository.findById(1)).thenReturn(Optional.of(task));
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
+
+        Task found = taskService.getTaskById(1, 1, 1);
+
+        assertThat(found.getId()).isEqualTo(1);
+        assertThat(found.getProjectId()).isEqualTo(1);
+
+        verify(taskRepository).findById(task.getId());
+    }
+
+    /**
+     * throws exception because task does not exist
+     */
+    @Test
+    void getTaskById_nonExistingTask_throwException() {
+
+        when(taskRepository.findById(1)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> taskService.getTaskById(1, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("task could not be found. ");
+
+        verify(taskRepository).findById(anyInt());
+    }
+
+    /**
+     * throws exception if project id and the tasks project id does not match
+     */
+    @Test
+    void getTaskById_projectIdDoesNotMatch_throwException() {
+        Task task = validTask();
+        task.setId(1);
+        task.setProjectId(3);
+        Project project = project();
+        project.setId(3);
+        project.setProjectManagerId(2);
+
+        when(taskRepository.findById(2)).thenReturn(Optional.of(task));
+        when(projectRepository.findById(3)).thenReturn(Optional.of(project));
+
+        assertThatThrownBy(() -> taskService.getTaskById(2, 2, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("This task does not belong to this project. ");
+
+        verify(taskRepository).findById(2);
+    }
+
 }

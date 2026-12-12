@@ -1,0 +1,222 @@
+package dk.smartprojectplanner.controller;
+
+import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.SubTask;
+import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.service.SubTaskService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * Tests the SubTaskController endpoints using MockMVC
+ * The service class is mocked so it is only the controller being tested
+ */
+
+@WebMvcTest(SubTaskController.class)
+public class SubTaskControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private SubTaskService subTaskService;
+
+    public SubTask validSubTask(int taskId) {
+        SubTask subTask = new SubTask();
+        subTask.setId(1);
+        subTask.setTaskId(taskId);
+        subTask.setTitle("Stor opgave");
+        subTask.setDescription("Beskrivelsen");
+
+        return subTask;
+    }
+
+    private Task validTask(int projectId) {
+        Task task = new Task();
+        task.setId(1);
+        task.setProjectId(projectId);
+        task.setTitle("Stor Opgave");
+        task.setDescription("Stor Beskrivelse");
+        task.setTimeEstimate(4);
+        task.setStartDate(LocalDate.of(2030, 12, 30));
+        return task;
+    }
+
+    private Project validProject() {
+        Project project = new Project();
+        project.setId(1);
+        project.setProjectManagerId(1);
+        project.setTitle("Et projekt");
+        project.setDescription("Beksrivelse");
+        project.setStartDate(LocalDate.of(2030, 6, 1));
+        project.setDeadline(LocalDate.of(2030, 12, 1));
+        return project;
+    }
+
+    /**
+     * Creates a valid subtask and redirects to task view
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createSubTask_validSubTask_redirectToTask() throws Exception{
+
+        mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}", 1, 1)
+                .sessionAttr("userId", 1)
+                .param("title", "Stor opgave")
+                .param("description", "Beskrivelsen")
+                .param("done", "false"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/1/tasks/1"));
+
+        ArgumentCaptor<SubTask> captor = ArgumentCaptor.forClass(SubTask.class);
+        verify(subTaskService).save(captor.capture());
+        assertEquals("Stor opgave", captor.getValue().getTitle());
+        assertEquals("Beskrivelsen", captor.getValue().getDescription());
+        assertEquals(false, captor.getValue().getDone());
+    }
+
+
+    /**
+     * Tests if an exception is thrown when creating a subtask with no title
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createSubTask_noTitle_exceptionThrownAndRedirected() throws Exception {
+        doThrow(new IllegalArgumentException("Title has to be filled out. ")).when(subTaskService).save(any(SubTask.class));
+
+        mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}", 1, 1)
+                .sessionAttr("userId", 1)
+                .param("title", "")
+                .param("description", "Beskrivelsen")
+                .param("done", "false"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/1/tasks/1"))
+                .andExpect(flash().attribute("error", "Title has to be filled out. "));
+
+        verify(subTaskService).save(any(SubTask.class));
+
+    }
+
+
+    /**
+     * Tests valid subtask has updated attributes, and redirects to task view
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void editSubtask_validSubTask_redirectToTask() throws Exception {
+        Project project = validProject();
+        Task task = validTask(project.getId());
+        SubTask subTask = validSubTask(task.getId());
+
+        subTask.setTitle("Ny opgave");
+        subTask.setDescription("Ny beskrivelse");
+        subTask.setDone(true);
+
+        mockMvc.perform(post("/projects/" + project.getId() + "/tasks/" + task.getId() + "/subtask/" + subTask.getId() + "/update")
+                        .sessionAttr("userId", 1)
+                        .param("title", "Ny opgave")
+                        .param("description", "Ny beskrivelse")
+                        .param("done", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/1/tasks/1"));
+
+        ArgumentCaptor<SubTask> captor = ArgumentCaptor.forClass(SubTask.class);
+        ArgumentCaptor<Integer> captorTaskId = ArgumentCaptor.forClass(int.class);
+        ArgumentCaptor<Integer> captorSubTaskId = ArgumentCaptor.forClass(int.class);
+
+        verify(subTaskService).editSubTask(captor.capture(), captorTaskId.capture(), captorSubTaskId.capture());
+
+        assertEquals(task.getId(), captorTaskId.getValue());
+        assertEquals(subTask.getId(), captorSubTaskId.getValue());
+        assertEquals("Ny opgave", captor.getValue().getTitle());
+        assertEquals("Ny beskrivelse", captor.getValue().getDescription());
+        assertEquals(true, captor.getValue().getDone());
+    }
+
+
+    /**
+     * task id does not match subtasks task id and throws exception in service class when trying to edit a subtask
+     *
+     * @throws Exception if request fails
+     */
+    @Test
+    void editSubTask_taskIdDoesNotMatchTheSubTasksTaskId_redirectAndThrowException() throws Exception {
+        doThrow(new IllegalArgumentException("Task id does not match subtask. ")).when(subTaskService).editSubTask(any(SubTask.class),
+                any(int.class),
+                any(int.class));
+
+        mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/update", 1, 1, 1)
+                        .sessionAttr("userId", 1)
+                        .param("title", "Title")
+                        .param("description", "Beskrivelsen")
+                        .param("done", "false"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/1/tasks/1"))
+                .andExpect(flash().attribute("error", "Task id does not match subtask. "));
+
+        verify(subTaskService).editSubTask(any(SubTask.class), any(int.class), any(int.class));
+
+    }
+
+
+    /**
+     * Deletes a valid subtask and gives a success message
+     *
+     * @throws Exception if request fails
+     */
+    @Test
+    void deleteSubTask_validSubTask_redirectToTask() throws Exception {
+        Project project = validProject();
+        Task task = validTask(project.getId());
+        SubTask subTask = validSubTask(task.getId());
+
+        mockMvc.perform(post("/projects/" + project.getId() + "/tasks/" + task.getId() + "/subtask/" + subTask.getId() + "/delete")
+                        .sessionAttr("userId", 1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/1/tasks/1"))
+                .andExpect(flash().attribute("successMessage", "Subtask has been deleted. "));
+
+        verify(subTaskService).deleteSubTask(task.getId(), subTask.getId());
+
+    }
+
+    /**
+     * task id does not match subtasks task id and throws exception in service class when trying to delete a subtask
+     *
+     * @throws Exception if request fails
+     */
+    @Test
+    void deleteSubTask_taskIdDoesNotMatchTheSubTasksTaskId_redirectAndThrowException() throws Exception {
+        doThrow(new IllegalArgumentException("Task id does not match subtask. ")).when(subTaskService).deleteSubTask(
+                any(int.class),
+                any(int.class));
+
+        mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/delete", 1, 1, 1)
+                        .sessionAttr("userId", 1))
+
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/1/tasks/1"))
+                .andExpect(flash().attribute("error", "Task id does not match subtask. "));
+
+        verify(subTaskService).deleteSubTask(any(int.class), any(int.class));
+
+    }
+
+
+
+
+}
