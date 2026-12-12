@@ -92,7 +92,7 @@ class TaskControllerTest {
                 .param("startDate", "2026-12-15"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/projects/5"))
-                .andExpect(flash().attribute("error", "Tjek, at alle felter er udfyldt rigtigt."));
+                .andExpect(flash().attribute("error", "Check, that all fields are filled out correctly."));
 
         verify(taskService, never()).createTask(any(Task.class), anyInt());
     }
