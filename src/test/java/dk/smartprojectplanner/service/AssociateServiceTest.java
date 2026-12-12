@@ -411,24 +411,19 @@ class AssociateServiceTest {
         //Checks that the email does not belong to someone else
         when(associateRepository.findByEmail("Nyvaldemar@spp.dk")).thenReturn(Optional.empty());
 
-        //Sets new values to attributes
-        associate.setName("Ny Valdemar");
-        associate.setEmail("Nyvaldemar@spp.dk");
-        associate.setWorkingHoursPerDay(6.0);
-
-        //Calls updateAssociate from AssociateService to our created associate
+        //Calls updateAssociate from AssociateService with the new values
         associateService.updateAssociate(updated);
 
         //Capture the object repository receives
         ArgumentCaptor<Associate> captor = ArgumentCaptor.forClass(Associate.class);
-        //Verify's that repository's methods are called
+        //Verifies that repository's update method is called
         verify(associateRepository).update(captor.capture());
         Associate saved = captor.getValue(); // Note fra Simon til Oliver, saved bliver ikke brugt her?????????????
 
-        //Asserts what we expect the values to be
-        assertThat(associate.getName()).isEqualTo("Ny Valdemar");
-        assertThat(associate.getEmail()).isEqualTo("Nyvaldemar@spp.dk");
-        assertThat(associate.getWorkingHoursPerDay()).isEqualTo(6.0);
+        //Asserts that the object saved in the repository has the new values
+        assertThat(saved.getName()).isEqualTo("Ny Valdemar");
+        assertThat(saved.getEmail()).isEqualTo("Nyvaldemar@spp.dk");
+        assertThat(saved.getWorkingHoursPerDay()).isEqualTo(6.0);
     }
 
     /**
