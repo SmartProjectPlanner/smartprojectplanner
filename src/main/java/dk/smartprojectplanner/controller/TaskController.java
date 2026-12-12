@@ -1,6 +1,4 @@
 package dk.smartprojectplanner.controller;
-
-import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.service.SubTaskService;
 import dk.smartprojectplanner.service.TaskService;

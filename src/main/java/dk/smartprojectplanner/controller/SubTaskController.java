@@ -2,9 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.SubTask;
 import dk.smartprojectplanner.service.SubTaskService;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +18,7 @@ public class SubTaskController {
      *
      * The object spring creates and manages. Injects when needed
      */
-    private SubTaskService subTaskService;
+    private final SubTaskService subTaskService;
 
     /**
      * Constructor for initializing the objects start values

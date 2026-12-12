@@ -53,7 +53,7 @@ public class SubTaskRepository {
      */
     public List<SubTask> findAllById(int taskId) {
         String sql = """
-                SELECT * 
+                SELECT *
                 FROM subtask
                 WHERE task_id = ?;
                 """;
@@ -72,7 +72,7 @@ public class SubTaskRepository {
         String sql = """
                 UPDATE subtask
                 SET title = ?, description = ?, done = ?
-                WHERE id = ? 
+                WHERE id = ?
                 """;
 
         return jdbcTemplate.update(sql, subTask.getTitle(), subTask.getDescription(), subTask.getDone(), subTaskId);
@@ -106,7 +106,7 @@ public class SubTaskRepository {
     public int delete(int subTaskId) {
         String sql = """
                 DELETE FROM subtask
-                WHERE id = ? 
+                WHERE id = ?
                 """;
         return jdbcTemplate.update(sql, subTaskId);
 
