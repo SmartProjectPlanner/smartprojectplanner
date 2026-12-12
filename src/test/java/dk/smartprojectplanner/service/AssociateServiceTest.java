@@ -418,7 +418,7 @@ class AssociateServiceTest {
         ArgumentCaptor<Associate> captor = ArgumentCaptor.forClass(Associate.class);
         //Verifies that repository's update method is called
         verify(associateRepository).update(captor.capture());
-        Associate saved = captor.getValue();
+        Associate saved = captor.getValue(); // Note fra Simon til Oliver, saved bliver ikke brugt her?????????????
 
         //Asserts that the object saved in the repository has the new values
         assertThat(saved.getName()).isEqualTo("Ny Valdemar");

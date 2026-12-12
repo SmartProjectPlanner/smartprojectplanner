@@ -62,7 +62,6 @@ CREATE TABLE subtask(
                         task_id INT NOT NULL,
                         title VARCHAR(100) NOT NULL,
                         description VARCHAR(250),
-                        time_estimate DECIMAL(7,2) NOT NULL,
                         done BOOLEAN NOT NULL DEFAULT FALSE,
                         FOREIGN KEY(task_id) REFERENCES task(id) ON DELETE CASCADE
 );

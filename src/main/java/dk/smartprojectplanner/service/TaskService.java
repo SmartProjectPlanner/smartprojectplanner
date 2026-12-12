@@ -1,8 +1,12 @@
 package dk.smartprojectplanner.service;
 
 
-import dk.smartprojectplanner.model.*;
-import dk.smartprojectplanner.repository.*;
+import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.SubProject;
+import dk.smartprojectplanner.model.Task;
+import dk.smartprojectplanner.repository.ProjectRepository;
+import dk.smartprojectplanner.repository.SubProjectRepository;
+import dk.smartprojectplanner.repository.TaskRepository;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
@@ -233,6 +237,34 @@ public class TaskService {
         return task.getTimeEstimate() / numberOfWorkingDays;
     }
 
+
+
+    /**
+     * Finds task by task id and validates if the tasks project id matches the actual project id
+     *
+     * @param projectId the id of the project, used for validating if the task project id matches the actual project id
+     * @param taskId the id of the task, used for calling repository method findById
+     * @param projectManagerId the id of the project manager, used for getOwnedProject method which
+     *                        validates if the manager id matches to the project matches the manager id of the logged in user
+     * @throws IllegalArgumentException if the project id of task does not match actual project id
+     * @return the task object from repository
+     */
+    public Task getTaskById(int projectId , int taskId, int projectManagerId) {
+
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new IllegalArgumentException("task could not be found. "));
+
+        getOwnedProject(task.getProjectId(), projectManagerId);
+
+        if (task.getProjectId() != projectId) {
+            throw new IllegalArgumentException("This task does not belong to this project. ");
+        }
+
+        return task;
+    }
+
+
+
+}
 
     /**
      * Assigns an associate to a task with a number of planned hours per day.
