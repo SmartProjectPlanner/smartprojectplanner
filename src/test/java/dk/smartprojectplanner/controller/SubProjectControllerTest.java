@@ -144,6 +144,46 @@ class SubProjectControllerTest {
     }
 
     /**
+     * When edit comes from the subproject page, the user is sent back to that page.
+     *
+     * @throws Exception    if the request fails
+     */
+    @Test
+    void updateSubProject_fromSubProjectPage_redirectsToSubProjectPage() throws Exception {
+        mockMvc.perform(post("/projects/5/subprojects/7/update")
+                .sessionAttr("userId", 1)
+                .param("returnTo", "subproject")
+                .param("title", "New Name")
+                .param("startDate", "2026-12-05")
+                .param("endDate", "2026-12-20"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5/subprojects/7"));
+
+        verify(subProjectService).updateSubProject(any(SubProject.class), eq(1));
+    }
+
+    /**
+     * When the service rejects an edit made on the subproject page, the error is shown on that page.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void updateSubProject_fromSubProjectPageServiceThrows_redirectedWithError() throws Exception {
+        doThrow(new IllegalArgumentException("A task in the subproject would start outside the new dates."))
+                .when(subProjectService).updateSubProject(any(SubProject.class), eq(1));
+
+        mockMvc.perform(post("/projects/5/subprojects/7/update")
+                        .sessionAttr("userId", 1)
+                        .param("returnTo", "subproject")
+                        .param("title", "New name")
+                        .param("startDate", "2026-12-05")
+                        .param("endDate", "2026-12-20"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5/subprojects/7"))
+                .andExpect(flash().attribute("error", "A task in the subproject would start outside the new dates."));
+    }
+
+    /**
      * Deleting calls the service and sends a success message to the project page.
      *
      * @throws Exception if the request fails

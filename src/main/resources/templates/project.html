@@ -184,6 +184,7 @@
             <th>Hours</th>
             <th>Required hours per day</th>
             <th>Start</th>
+            <th>Belongs to</th>     <!-- NY -->
             <th>Done</th>
             <th></th>
         </tr>
@@ -194,6 +195,14 @@
             <td th:text="${task.timeEstimate}">8.0</td>
             <td th:text="${#numbers.formatDecimal(task.requiredDailyHours, 1, 2)}">6.00</td>
             <td th:text="${task.startDate}">2026-12-15</td>
+            <td>
+                <span th:if="${task.subprojectId == null}">Project</span>
+                <th:block th:each="sp : ${subprojects}">
+                    <a th:if="${task.subprojectId != null and task.subprojectId == sp.id}"
+                       th:href="@{/projects/{pid}/subprojects/{sid}(pid=${project.id}, sid=${sp.id})}"
+                       th:text="'Subproject: ' + ${sp.title}">Subproject</a>
+                </th:block>
+            </td>
             <td th:text="${task.done} ? 'Yes' : 'No'">No</td>
             <td>
                 <button type="button"

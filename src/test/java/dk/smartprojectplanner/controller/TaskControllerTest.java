@@ -35,6 +35,7 @@ class TaskControllerTest {
     /**
      * A valid form is sent to the service with the logged in manager's id,
      * and the user is redirected to the project page.
+     *
      * @throws Exception if the request fails
      */
     @Test
@@ -53,6 +54,7 @@ class TaskControllerTest {
     /**
      * A time estimate that is not a number can't be converted, so BindingResult
      * catches it: the service is never called and the user gets an error message.
+     *
      * @throws Exception if the request fails
      */
     @Test
@@ -73,6 +75,7 @@ class TaskControllerTest {
     /**
      * A time estimate that is not a number can't be converted, so BindingResult cathes it:
      * the service is never called and the user gets an error message.
+     *
      * @throws Exception if the request fails
      */
     @Test
@@ -90,8 +93,51 @@ class TaskControllerTest {
     }
 
     /**
+     * When the task is created on the subproject page, the user is sent back to that page.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createTask_fromSubProjectPage_redirectsToSubProjectPage() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks")
+                        .sessionAttr("userId", 1)
+                        .param("returnTo", "subproject")
+                        .param("subprojectId", "3")
+                        .param("title", "My Task")
+                        .param("timeEstimate", "8")
+                        .param("startDate", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5/subprojects/3"));
+
+        verify(taskService).createTask(any(Task.class), eq(1));
+    }
+
+    /**
+     * When the service rejects a task created on the subproject page, the error is shown on that page.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void createTask_fromSubProjectPageServiceThrows_redirectedWithError() throws Exception {
+        doThrow(new IllegalArgumentException("Start date must be within the subprojects start and end date."))
+                .when(taskService).createTask(any(Task.class), eq(1));
+
+        mockMvc.perform(post("/projects/5/tasks")
+                        .sessionAttr("userId", 1)
+                        .param("returnTo", "subproject")
+                        .param("subprojectId", "3")
+                        .param("title", "My Task")
+                        .param("timeEstimate", "8")
+                        .param("startDate", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5/subprojects/3"))
+                .andExpect(flash().attribute("error", "Start date must be within the subprojects start and end date."));
+    }
+
+    /**
      * A valid update form is sent to the service, and the user is redirected
      * to the project page. The task id comes from the URL.
+     *
      * @throws Exception if the request fails
      */
     @Test
@@ -108,8 +154,29 @@ class TaskControllerTest {
     }
 
     /**
+     * When the update is made on the subproject page, the user is sent back to that page.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void updateTask_fromSubProjectPage_redirectsToSubProjectPage() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks/7/update")
+                        .sessionAttr("userId", 1)
+                        .param("returnTo", "subproject")
+                        .param("subprojectId", "3")
+                        .param("title", "New title")
+                        .param("timeEstimate", "4")
+                        .param("startDate", "2026-12-20"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5/subprojects/3"));
+
+        verify(taskService).updateTask(any(Task.class), eq(1));
+    }
+
+    /**
      * Deleting sends the task id from the URL and the manager's id to the service
      * and the user is redirected to the project page
+     *
      * @throws Exception    if the request fails
      */
     @Test
@@ -118,6 +185,23 @@ class TaskControllerTest {
                 .sessionAttr("userId", 1))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/projects/5"));
+
+        verify(taskService).deleteTask(7, 1);
+    }
+
+    /**
+     * When the delete is made on the subproject page, the user is sent back to that page.
+     *
+     * @throws Exception if the request fails
+     */
+    @Test
+    void deleteTask_fromSubProjectPage_redirectsToSubProjectPage() throws Exception {
+        mockMvc.perform(post("/projects/5/tasks/7/delete")
+                        .sessionAttr("userId", 1)
+                        .param("returnTo", "subproject")
+                        .param("subprojectId", "3"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/projects/5/subprojects/3"));
 
         verify(taskService).deleteTask(7, 1);
     }

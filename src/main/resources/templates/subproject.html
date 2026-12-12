@@ -22,6 +22,8 @@
 <main>
     <a th:href="@{/projects/{id}(id=${subproject.projectId})}"> Back to Project</a>
 
+    <p th:if="${error}" th:text="${error}" class="error"></p>
+
     <h1 th:text="${subproject.title}">Subproject Title</h1>
 
     <p th:if="${subproject.description != null}"
@@ -44,7 +46,64 @@
         hours
     </p>
 
+    <button type="button" class="button"
+            onclick="document.getElementById('edit-subproject-dialog').showModal()">Edit</button>
+
+    <form th:action="@{/projects/{pid}/subprojects/{sid}/delete(pid=${subproject.projectId}, sid=${subproject.id})}"
+          method="post"
+          onsubmit="return confirm('Are you sure you want to delete this subproject? Its tasks are deleted too.');">
+        <button type="submit">Delete</button>
+    </form>
+
+    <dialog id="edit-subproject-dialog">
+        <h3>Edit Subproject</h3>
+        <form th:action="@{/projects/{pid}/subprojects/{sid}/update(pid=${subproject.projectId}, sid=${subproject.id})}"
+              method="post">
+            <input type="hidden" name="returnTo" value="subproject">
+            <label>Title
+                <input type="text" name="title" th:value="${subproject.title}" maxlength="100" required>
+            </label>
+            <label>Description
+                <textarea name="description" maxlength="250" th:text="${subproject.description}"></textarea>
+            </label>
+            <label>Start date
+                <input type="date" name="startDate" th:value="${subproject.startDate}" required>
+            </label>
+            <label>End date
+                <input type="date" name="endDate" th:value="${subproject.endDate}" required>
+            </label>
+            <button type="submit" class="button">Save</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        </form>
+    </dialog>
+
     <h2>Tasks</h2>
+
+    <button type="button" class="button"
+            onclick="document.getElementById('create-task-dialog').showModal()">Create Task</button>
+
+    <dialog id="create-task-dialog">
+        <h3>Create Task</h3>
+        <form th:action="@{/projects/{pid}/tasks(pid=${subproject.projectId})}" method="post">
+            <input type="hidden" name="returnTo" value="subproject">
+            <input type="hidden" name="subprojectId" th:value="${subproject.id}">
+            <label>Title
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+            <label>Description
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label>Time Estimate (hours)
+                <input type="number" name="timeEstimate" step="0.01" min="0.01" max="99999.99" required>
+            </label>
+            <label>Start date
+                <input type="date" name="startDate"
+                       th:min="${subproject.startDate}" th:max="${subproject.endDate}" required>
+            </label>
+            <button type="submit" class="button">Create</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        </form>
+    </dialog>
 
     <p th:if="${#lists.isEmpty(tasks)}">There are no tasks yet.</p>
 
@@ -56,6 +115,7 @@
             <th>Required hours per day</th>
             <th>Start date</th>
             <th>Done</th>
+            <th></th>
         </tr>
         </thead>
         <tbody>
@@ -65,7 +125,46 @@
             <td th:text="${#numbers.formatDecimal(task.requiredDailyHours, 1, 2)}">6.00</td>
             <td th:text="${task.startDate}">2026-12-15</td>
             <td th:text="${task.done} ? 'Yes' : 'No'">No</td>
-            </tr>
+            <td>
+                <button type="button"
+                        th:onclick="|document.getElementById('edit-task-${task.id}').showModal()|">Edit</button>
+
+                <form th:action="@{/projects/{pid}/tasks/{tid}/delete(pid=${subproject.projectId}, tid=${task.id})}"
+                      method="post"
+                      onsubmit="return confirm('Are you sure, that you want to delete the task?');">
+                    <input type="hidden" name="returnTo" value="subproject">
+                    <input type="hidden" name="subprojectId" th:value="${subproject.id}">
+                    <button type="submit">Delete</button>
+                </form>
+
+                <dialog th:id="'edit-task-' + ${task.id}">
+                    <h3>Edit Task</h3>
+                    <form th:action="@{/projects/{pid}/tasks/{tid}/update(pid=${subproject.projectId}, tid=${task.id})}"
+                          method="post">
+                        <input type="hidden" name="returnTo" value="subproject">
+                        <input type="hidden" name="subprojectId" th:value="${subproject.id}">
+                        <label>Title
+                            <input type="text" name="title" th:value="${task.title}" maxlength="100" required>
+                        </label>
+                        <label>Description
+                            <textarea name="description" maxlength="250" th:text="${task.description}"></textarea>
+                        </label>
+                        <label>Time Estimate (hours)
+                            <input type="number" name="timeEstimate" th:value="${task.timeEstimate}"
+                                   step="0.01" min="0.01" max="99999.99" required>
+                        </label>
+                        <label>Start date
+                            <input type="date" name="startDate" th:value="${task.startDate}" required>
+                        </label>
+                        <label>
+                            <input type="checkbox" name="done" th:checked="${task.done}"> Done
+                        </label>
+                        <button type="submit" class="button">Save</button>
+                        <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+                    </form>
+                </dialog>
+            </td>
+        </tr>
         </tbody>
     </table>
 </main>
