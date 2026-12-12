@@ -3,7 +3,6 @@ package dk.smartprojectplanner.repository;
 import dk.smartprojectplanner.model.SubTask;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.config.Task;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
