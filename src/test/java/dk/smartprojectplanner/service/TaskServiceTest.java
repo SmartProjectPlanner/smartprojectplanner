@@ -763,7 +763,7 @@ class TaskServiceTest {
         verify(taskRepository).findById(2);
     }
 
-}
+
 
     /**
      * Creates a task with id 20 in project 1 and sets start date
