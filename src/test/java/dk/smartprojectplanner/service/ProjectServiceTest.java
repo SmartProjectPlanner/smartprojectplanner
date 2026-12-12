@@ -6,6 +6,7 @@ import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
+import dk.smartprojectplanner.repository.TaskRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -36,6 +37,9 @@ class ProjectServiceTest {
 
     @Mock
     private AssociateRepository associateRepository;
+
+    @Mock
+    private TaskRepository taskRepository;
 
     @InjectMocks
     private ProjectService projectService;
@@ -250,6 +254,76 @@ class ProjectServiceTest {
 
         assertEquals("You do not have access to the project.", exception.getMessage());
         verify(projectRepository).findById(10);
+    }
+
+
+    /**
+     * Projects returned for a manager shows their calculated total time estimates
+     */
+    @Test
+    void getProjectsForManager_setTotalTimeEstimateForEachProject(){
+        Project project1 = validProject();
+        project1.setId(10);
+
+        Project project2 = validProject();
+        project2.setId(20);
+
+        when(projectRepository.findByProjectManagerId(1))
+                .thenReturn(List.of(project1, project2));
+        when(taskRepository.calculateTotalTimeEstimateByProjectId(10))
+                .thenReturn(12.5);
+        when(taskRepository.calculateTotalTimeEstimateByProjectId(20))
+                .thenReturn(8.0);
+
+        List<Project> result = projectService.getProjectsForManager(1);
+
+        assertEquals(2, result.size());
+        assertEquals(12.5, result.get(0).getTotalTimeEstimate());
+        assertEquals(8.0, result.get(1).getTotalTimeEstimate());
+
+        verify(taskRepository).calculateTotalTimeEstimateByProjectId(10);
+        verify(taskRepository).calculateTotalTimeEstimateByProjectId(20);
+
+    }
+    /**
+     * Returns the total time estimate when the project belongs to the logged in project manager
+     */
+    @Test
+    void getTotalTimeEstimate_ownProject_returnsTotal(){
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findById(10))
+                .thenReturn(Optional.of(project));
+        when(taskRepository.calculateTotalTimeEstimateByProjectId(10))
+                .thenReturn(20.5);
+
+        double result = projectService.getTotalTimeEstimate(10,1);
+
+        assertEquals(20.5, result);
+        verify(projectRepository).findById(10);
+        verify(taskRepository).calculateTotalTimeEstimateByProjectId(10);
+    }
+
+    /**
+     * A project manager cant get the total time estimate for another project managers project
+     */
+    @Test
+    void getTotalTimeEstimate_otherProjectManager_throwsException() {
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findById(10))
+                .thenReturn(Optional.of(project));
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> projectService.getTotalTimeEstimate(10, 2)
+        );
+
+        assertEquals("You do not have access to the project.", exception.getMessage());
+
+        verify(taskRepository, never()).calculateTotalTimeEstimateByProjectId(anyInt());
     }
 
     @Test

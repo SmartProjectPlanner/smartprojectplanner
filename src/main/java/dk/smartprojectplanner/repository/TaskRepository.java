@@ -84,6 +84,55 @@ public class TaskRepository {
     }
 
     /**
+     * Calculates the total time estimate for all tasks under a project
+     * This includes tasks directly under the project AND the tasks under the projects subprojects
+     *
+     * @param projectId the id of the project
+     * @return the total time estimate in hours or 0 if there are no tasks under the project
+     */
+    public double calculateTotalTimeEstimateByProjectId(int projectId){
+        String sql = """
+                SELECT SUM(time_estimate)
+                FROM task
+                WHERE project_id = ?
+                """;
+        Double total = jdbcTemplate.queryForObject(
+                sql,
+                Double.class,
+                projectId
+        );
+
+        if (total == null){
+            return 0.0;
+        }
+        return total;
+    }
+
+    /**
+     * Calculates the total time estimate for all tasks under a subproject
+     *
+     * @param subprojectId the id of the subproject
+     * @return the total time estimate in hours or 0 if there are no tasks under the subproject
+     */
+    public double calculateTotalTimeEstimateBySubprojectId(int subprojectId){
+        String sql = """
+                SELECT SUM(time_estimate)
+                FROM task
+                WHERE subproject_id = ?
+                """;
+        Double total = jdbcTemplate.queryForObject(
+                sql,
+                Double.class,
+                subprojectId
+        );
+
+        if (total == null){
+            return 0.0;
+        }
+        return total;
+    }
+
+    /**
      * Used to update subproject_id, title, description, time estimate, start date and done of a task
      * The project id is not updated, since a task cant switch to a different project
      *

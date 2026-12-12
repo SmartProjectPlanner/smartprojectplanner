@@ -178,6 +178,24 @@ public class TaskService {
         return taskRepository.findByProjectId(projectId);
     }
 
+    /**
+     * Finds all tasks in a subproject owned by the logged in project manager
+     *
+     * @param subprojectId the id of the subproject
+     * @param projectManagerId the id of the logged in project manager
+     * @return the tasks for the subproject ordered by start date or an empty list if there are none
+     * @throws IllegalArgumentException if the subproject does not exist or its project belongs to another manager
+     */
+    public List<Task> getTasksForSubproject(int subprojectId, int projectManagerId){
+        SubProject subproject = subprojectRepository.findById(subprojectId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("The subproject does not exist."));
+
+        getOwnedProject(subproject.getProjectId(), projectManagerId);
+
+        return taskRepository.findBySubprojectId(subprojectId);
+    }
+
     public double calculateRequiredDailyHoursForTask(Task task, int projectManagerId){
         Project project = getOwnedProject(task.getProjectId(), projectManagerId);
 
