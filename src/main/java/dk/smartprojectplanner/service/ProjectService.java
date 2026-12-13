@@ -3,6 +3,8 @@ package dk.smartprojectplanner.service;
 import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
 import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.ProjectStatus;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
@@ -25,24 +27,29 @@ public class ProjectService {
 
     private final TaskRepository taskRepository;
 
+    private final TaskService taskService;
+
 
     /**
      * Creates the service with the repositories needed
      *
-     * @param projectRepository the repository used to save and find projects
-     * @param projectAssociateRepository the repository for project associates
-     * @param associateRepository the repository to find associates
-     * @param taskRepository the repository to calculate tasks time estimates
+     * @param projectRepository             the repository used to save and find projects
+     * @param projectAssociateRepository    the repository for project associates
+     * @param associateRepository           the repository to find associates
+     * @param taskRepository                the repository to calculate tasks time estimates
+     * @param taskService                   the service used to find the planning status of tasks
      */
     public ProjectService(
             ProjectRepository projectRepository,
             ProjectAssociateRepository projectAssociateRepository,
             AssociateRepository associateRepository,
-            TaskRepository taskRepository) {
+            TaskRepository taskRepository,
+            TaskService taskService) {
         this.projectRepository = projectRepository;
         this.projectAssociateRepository = projectAssociateRepository;
         this.associateRepository = associateRepository;
         this.taskRepository = taskRepository;
+        this.taskService = taskService;
     }
 
     /**
@@ -69,6 +76,8 @@ public class ProjectService {
         for(Project project : projects) {
             double totalTimeEstimate = taskRepository.calculateTotalTimeEstimateByProjectId(project.getId());
             project.setTotalTimeEstimate(totalTimeEstimate);
+            project.setStatus(calculateStatus(project.getId(), projectManagerId));
+            project.setProgress(calculateProgress(project.getId(), projectManagerId));
         }
         return projects;
     }
@@ -215,4 +224,59 @@ public class ProjectService {
         return associates;
     }
 
+    /**
+     * Calculates the status of a project from its tasks. A delayed task outweighs
+     * an unplanned one, so a known delay is never hidden
+     *
+     * @param projectId         the id of the project
+     * @param projectManagerId  the id of the project manager who own the project
+     * @return                  AT_RISK if any task is delayed, NOT_PLANNED if any task has no planned hours
+     *                          or there are no tasks, otherwise ON_TRACK
+     */
+    public ProjectStatus calculateStatus(int projectId, int projectManagerId) {
+        List<Task> tasks = taskService.getTasksForProject(projectId, projectManagerId);
+        boolean unplanned = tasks.isEmpty();
+
+        for (Task task : tasks) {
+            if (!task.isDone()) {
+                taskService.calculateTaskPlanningStatus(task, projectManagerId);
+
+                if (task.isDelayed()) {
+                    return ProjectStatus.AT_RISK;
+                }
+                if (task.getExpectedEndDate() == null) {
+                    unplanned = true;
+                }
+            }
         }
+
+        if (unplanned) {
+            return ProjectStatus.NOT_PLANNED;
+        }
+        return ProjectStatus.ON_TRACK;
+    }
+
+    /**
+     * Calculates how many of the tasks in a project are done.
+     *
+     * @param projectId         the id of the project
+     * @param projectManagerId  the id of the project manager who owns the project
+     * @return                  the percentage of done tasks rounded down or 0 if there are no tasks
+     */
+    private int calculateProgress(int projectId, int projectManagerId) {
+        List<Task> tasks = taskService.getTasksForProject(projectId, projectManagerId);
+
+        if (tasks.isEmpty()) {
+            return 0;
+        }
+
+        int doneTasks = 0;
+
+        for (Task task : tasks) {
+            if (task.isDone()) {
+                doneTasks++;
+            }
+        }
+        return doneTasks * 100 / tasks.size();
+    }
+}

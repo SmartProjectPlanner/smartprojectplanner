@@ -36,9 +36,11 @@
     </p>
 
     <p>Total time estimate:
-        <span th:text="${#numbers.formatDecimal(projectTotalTimeEstimate,1,2)}"> 0.00 </span>
+        <span th:text="${#numbers.formatDecimal(projectTotalTimeEstimate,1,2)}">0.00</span>
         hours
     </p>
+
+    <p th:if="${project.status != null}">Status: <span th:text="${project.status.label}">On track</span></p>
 
     <p th:if="${project.endDate !=null}">
         End date:

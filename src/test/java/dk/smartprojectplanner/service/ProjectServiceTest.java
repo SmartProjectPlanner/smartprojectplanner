@@ -3,6 +3,8 @@ package dk.smartprojectplanner.service;
 import dk.smartprojectplanner.exceptions.NoAssociatesOnProjectException;
 import dk.smartprojectplanner.model.Associate;
 import dk.smartprojectplanner.model.Project;
+import dk.smartprojectplanner.model.ProjectStatus;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
@@ -41,6 +43,9 @@ class ProjectServiceTest {
     @Mock
     private TaskRepository taskRepository;
 
+    @Mock
+    private TaskService taskService;
+
     @InjectMocks
     private ProjectService projectService;
 
@@ -57,6 +62,40 @@ class ProjectServiceTest {
         project.setStartDate(LocalDate.of(2026, 12, 1));
         project.setDeadline(LocalDate.of(2026, 12, 23));
         return project;
+    }
+
+    /**
+     * Builds a task that has planned hours, so it has an expected end date.
+     *
+     * @param delayed   whether the task is expected to finish too late
+     * @return          a planned task
+     */
+    private Task plannedTask(boolean delayed) {
+        Task task = new Task();
+        task.setExpectedEndDate(LocalDate.of(2026, 12, 10));
+        task.setDelayed(delayed);
+        return task;
+    }
+
+    /**
+     * Gives one project the given tasks and finds the status it is shown with.
+     * The repository and the task service are mocked.
+     *
+     * @param tasks the tasks of the project, an empty list for a project without tasks
+     * @return the calculated status of the project
+     */
+    private ProjectStatus statusFor(List<Task> tasks) {
+        Project project = validProject();
+        project.setId(10);
+
+        when(projectRepository.findByProjectManagerId(1))
+                .thenReturn(List.of(project));
+        when(taskService.getTasksForProject(10, 1))
+                .thenReturn(tasks);
+
+        List<Project> projects = projectService.getProjectsForManager(1);
+
+        return projects.get(0).getStatus();
     }
 
     /**
@@ -569,5 +608,66 @@ class ProjectServiceTest {
         associate.setEmail("TT@spp.dk");
         associate.setWorkingHoursPerDay(8.0);
         return associate;
+    }
+
+    /**
+     * A project without tasks is not planned.
+     */
+    @Test
+    void getProjectsForManager_noTasks_statusNotPlanned() {
+        ProjectStatus status = statusFor(List.of());
+
+        assertEquals(ProjectStatus.NOT_PLANNED, status);
+    }
+
+    /**
+     * A project where all tasks are planned and on time is on track.
+     */
+    @Test
+    void getProjectsForManager_allTasksOnTime_statusOnTrack() {
+        ProjectStatus status = statusFor(List.of(plannedTask(false)));
+
+        assertEquals(ProjectStatus.ON_TRACK, status);
+    }
+
+    /**
+     * A project where a task without planned hours is not planned.
+     */
+    @Test
+    void getProjectsForManager_unplannedTask_statusNotPlanned() {
+        ProjectStatus status = statusFor(List.of(plannedTask(false), new Task()));
+
+        assertEquals(ProjectStatus.NOT_PLANNED, status);
+    }
+
+    /**
+     * A delayed task wins over an unplanned one.
+     */
+    @Test
+    void getProjectsForManager_delayedAndUnplanned_statusAtRisk() {
+        ProjectStatus status = statusFor(List.of(new Task(), plannedTask(true)));
+
+        assertEquals(ProjectStatus.AT_RISK, status);
+    }
+
+    /**
+     * One done task out of two gives a progress of 50 percent.
+     */
+    @Test
+    void getProjectsForManager_halfOfTasksDone_progressIsFifty() {
+        Project project = validProject();
+        project.setId(10);
+
+        Task doneTask = new Task();
+        doneTask.setDone(true);
+
+        when(projectRepository.findByProjectManagerId(1))
+                .thenReturn(List.of(project));
+        when(taskService.getTasksForProject(10, 1))
+                .thenReturn(List.of(doneTask, new Task()));
+
+        List<Project> projects = projectService.getProjectsForManager(1);
+
+        assertEquals(50, projects.get(0).getProgress());
     }
 }
