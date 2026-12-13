@@ -8,10 +8,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -77,6 +74,8 @@ public class SubProjectController {
      * @param subProjectId          the id of the subproject to update
      * @param subProject            the subproject with the new values
      * @param bindingResult         holds errors if a field could not be converted
+     * @param returnTo              "subproject" if the user edited from the subproject page,
+     *                              otherwise the project page is shown
      * @param session               the session holding the id of the logged in project manager
      * @param redirectAttributes    used to send an error message to the project page
      * @return                      a redirect to the project page
@@ -86,8 +85,18 @@ public class SubProjectController {
                                    @PathVariable int subProjectId,
                                    @ModelAttribute SubProject subProject,
                                    BindingResult bindingResult,
+                                   @RequestParam(required = false) String returnTo,
                                    HttpSession session,
                                    RedirectAttributes redirectAttributes) {
+        // Hvis edit er lavet på subproject pagen, skal den gå tilbage til den side.
+        // Ellers blive projects siden
+        String redirect;
+        if ("subproject".equals(returnTo)) {
+            redirect = "redirect:/projects/" + projectId + "/subprojects/" + subProjectId;
+        } else {
+            redirect = "redirect:/projects/" + projectId;
+        }
+
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("error", "Check, that all fields are filled out correctly.");
             return "redirect:/projects/" + projectId;
@@ -98,7 +107,7 @@ public class SubProjectController {
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/projects/" + projectId;
+        return redirect;
     }
 
 
