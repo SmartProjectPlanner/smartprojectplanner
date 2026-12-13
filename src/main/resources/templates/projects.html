@@ -39,7 +39,7 @@ xmlns:th="https://www.thymeleaf.org"
         <td th:text="${project.description}"></td>
         <td th:text="${project.startDate}"></td>
         <td th:text="${project.deadline}"></td>
-        <span th:text="${#numbers.formatDecimal(project.totalTimeEstimate,1,2)}">0.00</span> hours</td>
+        <td><span th:text="${#numbers.formatDecimal(project.totalTimeEstimate,1,2)}">0.00</span> hours</td>
         <td><span th:if="${project.status != null}" th:text="${project.status.label}"></span></td>
         <td>
             <a th:href="@{/projects/{id}(id=${project.id})}"> See more </a>
