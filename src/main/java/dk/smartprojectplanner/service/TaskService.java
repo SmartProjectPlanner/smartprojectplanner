@@ -196,23 +196,17 @@ public class TaskService {
         return taskRepository.findBySubprojectId(subprojectId);
     }
 
+    /**
+     * Calculates the required daily hours for a task based on
+     * the project deadline or the subproject end date
+     *
+     * @param task the task to calculate the required daily hours for
+     * @param projectManagerId the id of the logged in project manager
+     * @return the required number of working hours per day
+     */
     public double calculateRequiredDailyHoursForTask(Task task, int projectManagerId) {
-        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
+        LocalDate relevantEndDate = getRelevantEndDate(task, projectManagerId);
 
-        LocalDate relevantEndDate = project.getDeadline();
-
-        if (task.getSubprojectId() != null) {
-            SubProject subproject = subprojectRepository
-                    .findById(task.getSubprojectId())
-                    .orElseThrow(() ->
-                            new IllegalArgumentException("The subproject does not exist."));
-
-            if (subproject.getProjectId() != task.getProjectId()) {
-                throw new IllegalArgumentException("The subproject does not belong to the project.");
-            }
-
-            relevantEndDate = subproject.getEndDate();
-        }
         return calculateRequiredDailyHours(task, relevantEndDate);
     }
 
@@ -231,6 +225,42 @@ public class TaskService {
             throw new IllegalArgumentException("The period must contain at least one working day.");
         }
         return task.getTimeEstimate() / numberOfWorkingDays;
+    }
+
+    /**
+     * Calculates the expected end date for a task and finds whether the task is expected
+     * to go over its relevant end date
+     * If the task is delayed the missing planned hours are calculated
+     *
+     * @param task the task to calculate planning status for
+     * @param projectManagerId the id of the logged in project manager
+     */
+    public void calculateTaskPlanningStatus(Task task, int projectManagerId){
+        LocalDate relevantEndDate = getRelevantEndDate(task, projectManagerId);
+
+        double totalPlannedHoursPerDay = getTotalPlannedHours(task);
+
+        if(totalPlannedHoursPerDay <= 0){
+            task.setExpectedEndDate(null);
+            task.setDelayed(false);
+            task.setMissingHours(0);
+            return;
+        }
+
+        LocalDate expectedEndDate = calculateExpectedEndDate(task, totalPlannedHoursPerDay);
+
+        task.setExpectedEndDate(expectedEndDate);
+
+        boolean delayed = expectedEndDate.isAfter(relevantEndDate);
+
+        task.setDelayed(delayed);
+
+        if(delayed){
+            double missingHours = calculateMissingHours(task, relevantEndDate, totalPlannedHoursPerDay);
+            task.setMissingHours(missingHours);
+        } else {
+            task.setMissingHours(0);
+        }
     }
 
 
@@ -518,5 +548,54 @@ public class TaskService {
             }
         }
         return otherTasks;
+    }
+
+    /**
+     * Finds the relevant end date for a task
+     * Uses the project deadline or the subproject end date depending on the tasks location
+     *
+     * @param task the task to find the relevant end date for
+     * @param projectManagerId the id of the logged in project manager
+     * @return the relevant end date for the task
+     */
+    private LocalDate getRelevantEndDate(Task task, int projectManagerId){
+        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
+
+        LocalDate relevantEndDate = project.getDeadline();
+
+        if(task.getSubprojectId() != null){
+            SubProject subproject = subprojectRepository.findById(task.getSubprojectId())
+                    .orElseThrow(() -> new IllegalArgumentException("The subproject does not exist."));
+
+            if(subproject.getProjectId() != task.getProjectId()){
+                throw new IllegalArgumentException("The subproject does not belong to the project.");
+            }
+
+            relevantEndDate = subproject.getEndDate();
+
+        }
+        return relevantEndDate;
+    }
+
+    /**
+     * Calculates the number of planned hours missing before the relevant end date
+     *
+     * @param task the task to calculate missing hours for
+     * @param relevantEndDate the project deadline or subproject end date
+     * @param totalPlannedHoursPerDay the total planned hours per day
+     * @return the number of missing hours or zero if enough hours are planned
+     */
+    private double calculateMissingHours(Task task, LocalDate relevantEndDate, double totalPlannedHoursPerDay){
+        int numberOfWorkingDays = workingDays.countDaysBetween(task.getStartDate(), relevantEndDate);
+
+        double availablePlannedHours = numberOfWorkingDays * totalPlannedHoursPerDay;
+
+        double missingHours = task.getTimeEstimate() - availablePlannedHours;
+
+        //returns 0 if the planned hours exceed estimated hours
+        if(missingHours < 0){
+            return 0;
+        }
+        return missingHours;
     }
 }
