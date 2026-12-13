@@ -184,6 +184,8 @@
             <th>Hours</th>
             <th>Required hours per day</th>
             <th>Start</th>
+            <th>Expected end date</th>
+            <th>Planning status</th>
             <th>Belongs to</th>     <!-- NY -->
             <th>Done</th>
             <th></th>
@@ -196,6 +198,20 @@
             <td th:text="${task.timeEstimate}">8.0</td>
             <td th:text="${#numbers.formatDecimal(task.requiredDailyHours, 1, 2)}">6.00</td>
             <td th:text="${task.startDate}">2026-12-15</td>
+            <td>
+                <span th:if="${task.expectedEndDate != null}"
+                      th:text="${task.expectedEndDate}">
+            </span>
+            <span th:if="${task.expectedEndDate == null}">Cannot be calculated yet</span>
+            </td>
+            <td>
+                <span th:if="${task.expectedEndDate == null}">Not planned</span>
+                <span th:if="${task.expectedEndDate != null and !task.delayed}">On track</span>
+                <span th:if="${task.delayed}">WARNING: the task is expected to exceed its deadline.
+                <span th:text="${#numbers.formatDecimal(task.missingHours, 1, 2)}"></span>
+                planned hours are missing
+                </span>
+            </td>
             <td>
                 <span th:if="${task.subprojectId == null}">Project</span>
                 <th:block th:each="sp : ${subprojects}">

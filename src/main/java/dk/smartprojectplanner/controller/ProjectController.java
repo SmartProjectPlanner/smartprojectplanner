@@ -136,7 +136,8 @@ public class ProjectController {
      * Shows a project belonging to the logged in project manager.
      * The tasks of the project are added to the model.
      * The subprojects of the project are added to the model.
-     * Each task is given its calculated required daily hours before being sent to the project page
+     * Each task is given its calculated required daily hours, expected end date
+     * and planning status before being sent to the project page
      * The projects total time estimate is calculated and added to the model
      * The associates assigned to each task (with planned hours per day) are added to the model
      * The total planned hours per day of each associate on the project is added to the model
@@ -164,6 +165,8 @@ public class ProjectController {
                 double requiredDailyHours = taskService.calculateRequiredDailyHoursForTask(task, projectManagerId);
 
                 task.setRequiredDailyHours(requiredDailyHours);
+
+                taskService.calculateTaskPlanningStatus(task, projectManagerId);
             }
 
             model.addAttribute("project", project);

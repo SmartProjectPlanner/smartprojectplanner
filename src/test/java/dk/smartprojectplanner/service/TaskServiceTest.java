@@ -704,6 +704,158 @@ class TaskServiceTest {
     }
 
     /**
+     * Tests that a task without assigned associates has no expected end date,
+     * is not delayed and has no calculated missing hours
+     */
+    @Test
+    void calculateTaskPlanningStatus_noAssignments_returnsNoExpectedEndDate(){
+        Task task = validTask();
+        Project project = project();
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(taskAssignmentRepository.findAssignmentsByTaskId(task.getId()))
+                .thenReturn(List.of());
+
+        taskService.calculateTaskPlanningStatus(task, 1);
+
+        assertThat(task.getExpectedEndDate()).isNull();
+        assertThat(task.isDelayed()).isFalse();
+        assertThat(task.getMissingHours()).isZero();
+    }
+
+    /**
+     * Tests that a task expected to finish before the project deadline is not delayed
+     * and has no missing hours
+     */
+    @Test
+    void calculateTaskPlanningStatus_beforeDeadline_isNotDelayed(){
+        Task task = validTask();
+        Project project = project();
+
+        LocalDate expectedEndDate = LocalDate.of(2026, 12, 16);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(taskAssignmentRepository.findAssignmentsByTaskId(task.getId()))
+                .thenReturn(List.of(new TaskAssignment(associate(), 4.0)));
+
+        when(workingDays.calculateEndDate(task.getStartDate(), 2))
+                .thenReturn(expectedEndDate);
+
+        taskService.calculateTaskPlanningStatus(task, 1);
+
+        assertThat(task.getExpectedEndDate()).isEqualTo(expectedEndDate);
+        assertThat(task.isDelayed()).isFalse();
+        assertThat(task.getMissingHours()).isZero();
+    }
+
+    /**
+     * Tests that a task expected to finish exactly on the project deadline is not delayed
+     * and has no missing hours
+     */
+    @Test
+    void calculateTaskPlanningStatus_onDeadline_isNotDelayed() {
+        Task task = validTask();
+        Project project = project();
+
+        LocalDate expectedEndDate = LocalDate.of(2026, 12, 16);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(taskAssignmentRepository.findAssignmentsByTaskId(task.getId()))
+                .thenReturn(List.of(new TaskAssignment(associate(), 4.0)));
+
+        when(workingDays.calculateEndDate(task.getStartDate(), 2))
+                .thenReturn(project.getDeadline());
+
+        taskService.calculateTaskPlanningStatus(task, 1);
+
+        assertThat(task.getExpectedEndDate()).isEqualTo(project.getDeadline());
+        assertThat(task.isDelayed()).isFalse();
+        assertThat(task.getMissingHours()).isZero();
+    }
+
+    /**
+     * Tests that planned hours from more associates are added
+     * together and required working days are rounded up
+     * A task exceeding the project deadline will be delayed and have
+     * the correct number of missing hours
+     */
+    @Test
+    void calculateTaskPlanningStatus_afterProjectDeadline_returnsMissingHours() {
+        Task task = validTask();
+        Project project = project();
+
+        task.setTimeEstimate(23);
+        project.setDeadline(LocalDate.of(2026, 12, 18));
+
+        Associate associate1 = associate();
+        Associate associate2 = associate();
+        associate2.setId(6);
+
+        LocalDate expectedEndDate = LocalDate.of(2026, 12, 21);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(taskAssignmentRepository.findAssignmentsByTaskId(task.getId()))
+                .thenReturn(List.of(new TaskAssignment(associate1, 3.0), new TaskAssignment(associate2, 2.0)));
+
+        when(workingDays.calculateEndDate(task.getStartDate(), 5))
+                .thenReturn(expectedEndDate);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), project.getDeadline()))
+                .thenReturn(4);
+
+        taskService.calculateTaskPlanningStatus(task, 1);
+
+        assertThat(task.getExpectedEndDate()).isEqualTo(expectedEndDate);
+        assertThat(task.isDelayed()).isTrue();
+        assertThat(task.getMissingHours()).isEqualTo(3.0);
+    }
+
+    /**
+     * Tests that a task under a subproject is compared with the
+     * subproject end date
+     */
+    @Test
+    void calculateTaskPlanningStatus_afterSubprojectDeadline_returnsMissingHours() {
+        Task task = validTask();
+        Project project = project();
+        SubProject subproject = subProject();
+
+        task.setSubprojectId(subproject.getId());
+        task.setTimeEstimate(25);
+
+        LocalDate expectedEndDate = LocalDate.of(2026, 12, 21);
+
+        when(projectRepository.findById(task.getProjectId()))
+                .thenReturn(Optional.of(project));
+
+        when(subprojectRepository.findById(task.getSubprojectId()))
+                .thenReturn(Optional.of(subproject));
+
+        when(taskAssignmentRepository.findAssignmentsByTaskId(task.getId()))
+                .thenReturn(List.of(new TaskAssignment(associate(), 5.0)));
+
+        when(workingDays.calculateEndDate(task.getStartDate(), 5))
+                .thenReturn(expectedEndDate);
+
+        when(workingDays.countDaysBetween(task.getStartDate(), subproject.getEndDate()))
+                .thenReturn(4);
+
+        taskService.calculateTaskPlanningStatus(task, 1);
+
+        assertThat(task.getExpectedEndDate()).isEqualTo(expectedEndDate);
+        assertThat(task.isDelayed()).isTrue();
+        assertThat(task.getMissingHours()).isEqualTo(5.0);
+    }
+
+    /**
      * Sets task and project ids and finds task by id when calling service class, and checks if the id's matches
      *
      */

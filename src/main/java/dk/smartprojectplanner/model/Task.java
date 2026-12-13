@@ -22,6 +22,9 @@ public class Task {
     private LocalDate startDate;
     private boolean done;
     private Double requiredDailyHours;
+    private LocalDate expectedEndDate;
+    private double missingHours;
+    private boolean delayed;
 
     /**
      * Creates a task with all fields, used when reading a row from the database.
@@ -88,6 +91,22 @@ public class Task {
         return done;
     }
 
+    public Double getRequiredDailyHours(){
+        return requiredDailyHours;
+    }
+
+    public LocalDate getExpectedEndDate(){
+        return expectedEndDate;
+    }
+
+    public double getMissingHours(){
+        return missingHours;
+    }
+
+    public boolean isDelayed(){
+        return delayed;
+    }
+
 
     //-----Setters-----
 
@@ -124,11 +143,19 @@ public class Task {
         this.done = done;
     }
 
-    public Double getRequiredDailyHours(){
-        return requiredDailyHours;
-    }
-
     public void setRequiredDailyHours(Double requiredDailyHours){
         this.requiredDailyHours = requiredDailyHours;
+    }
+
+    public void setExpectedEndDate(LocalDate expectedEndDate){
+        this.expectedEndDate = expectedEndDate;
+    }
+
+    public void setMissingHours(double missingHours){
+        this.missingHours = missingHours;
+    }
+
+    public void setDelayed(boolean delayed){
+        this.delayed = delayed;
     }
 }
