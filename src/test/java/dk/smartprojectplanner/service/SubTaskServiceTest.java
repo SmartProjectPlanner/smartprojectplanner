@@ -2,11 +2,13 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.SubTask;
 import dk.smartprojectplanner.repository.SubTaskRepository;
+import dk.smartprojectplanner.utility.SubTaskValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -31,6 +33,9 @@ public class SubTaskServiceTest {
 
     @Mock
     private TaskService taskService;
+
+    @Spy
+    private SubTaskValidator subTaskValidator;
 
     @InjectMocks
     private SubTaskService subTaskService;

@@ -2,6 +2,7 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.SubTask;
 import dk.smartprojectplanner.repository.SubTaskRepository;
+import dk.smartprojectplanner.utility.SubTaskValidator;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,29 +21,19 @@ public class SubTaskService {
      */
     private final SubTaskRepository subTaskRepository;
     private final TaskService taskService;
+    private final SubTaskValidator subTaskValidator;
 
     /**
      * Initializes the SubTaskRepository object with start values
      *
      * @param subTaskRepository the repository object that spring injects when needed
      */
-    public SubTaskService(SubTaskRepository subTaskRepository, TaskService taskService) {
+    public SubTaskService(SubTaskRepository subTaskRepository, TaskService taskService, SubTaskValidator subTaskValidator) {
         this.subTaskRepository = subTaskRepository;
         this.taskService = taskService;
+        this.subTaskValidator = subTaskValidator;
     }
 
-    /**
-     * Validates and throws an exception if a title is blank/null/100 + characters
-     *
-     * @param subTask the variable which holds a subtask object from a http responds
-     */
-    public void validate(SubTask subTask) {
-        if(subTask.getTitle() == null || subTask.getTitle().isBlank()) {
-            throw new IllegalArgumentException("Title has to be filled out. ");
-        } else if(subTask.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Title can not be more then 100 characters. ");
-        }
-    }
 
     /**
      * Receives subTask object with data from controller class and calls validate method for exception handling
@@ -50,7 +41,7 @@ public class SubTaskService {
      * @param subTask the parameter variable which holds the subtask object with data
      */
     public void save(SubTask subTask) {
-        validate(subTask);
+        subTaskValidator.validate(subTask);
         subTaskRepository.save(subTask);
     }
 
@@ -82,7 +73,7 @@ public class SubTaskService {
             throw new IllegalArgumentException("Task id does not match subtask. ");
         }
 
-        validate(subTask);
+        subTaskValidator.validate(subTask);
 
         subTaskRepository.update(subTask, subtaskId);
     }
