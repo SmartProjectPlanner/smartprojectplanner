@@ -158,7 +158,6 @@ public class ProjectController {
         int projectManagerId = (int) session.getAttribute("userId");
         try {
             Project project = projectService.getProjectById(projectId, projectManagerId);
-            project.setStatus(projectService.calculateStatus(projectId, projectManagerId));
 
             List<Task> tasks = taskService.getTasksForProject(projectId, projectManagerId);
 //Calculate the required daily hours for each task before sending them to the view
