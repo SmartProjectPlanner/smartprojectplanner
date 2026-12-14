@@ -27,38 +27,27 @@ public class ProjectManagerRepository {
     }
 
     /**
-     * Selects all emails from database, loops through and checks if they match the new email a user
-     * is trying to create.
+     * Selects all emails from database
      *
-     * @param projectManager object variable from service class
-     * @return false if the email does not exist
-     * @throws IllegalArgumentException thrown if emails match
+     * @return list of emails
      */
-    public boolean emailExists(ProjectManager projectManager) {
+    public List<String> emailExists() {
         String sql = """
                 SELECT email
                 FROM project_manager
                 """;
-        List<String> emails = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("email"));
 
-        for(String existingEmail : emails) {
-            if(projectManager.getEmail().equals(existingEmail)) {
-                throw new IllegalArgumentException("Email already exists");
-            }
-        }
-        return false;
+        return jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("email"));
     }
 
     /**
-     * saves a project manager in the database and validates using emailExists method
+     * saves a project manager in the database
      *
      * @param projectManager object variable from service class
      * @param hashedPassword hashed password from service class
      * @return number of rows affected, a 1 if inserted successfully, 0 if it was unsuccessful
      */
     public int save(ProjectManager projectManager, String hashedPassword) {
-
-        emailExists(projectManager);
 
         String sql = """
                INSERT INTO project_manager (name, email, password)
