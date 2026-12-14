@@ -27,8 +27,10 @@ public class Project {
     private LocalDate endDate;
 
     private String shareToken;
-
     private double totalTimeEstimate;
+    private ProjectStatus status;
+    private int progress;
+
 
 
 
@@ -99,6 +101,14 @@ public class Project {
         return totalTimeEstimate;
     }
 
+    public ProjectStatus getStatus() {
+        return status;
+    }
+
+    public int getProgress() {
+        return progress;
+    }
+
 
     //-----Setters-----
 
@@ -136,5 +146,13 @@ public class Project {
 
     public void setTotalTimeEstimate(double totalTimeEstimate){
         this.totalTimeEstimate = totalTimeEstimate;
+    }
+
+    public void setStatus(ProjectStatus status) {
+        this.status = status;
+    }
+
+    public void setProgress(int progress) {
+        this.progress = progress;
     }
 }

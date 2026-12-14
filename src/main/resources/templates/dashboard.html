@@ -50,6 +50,10 @@
                 <p th:text="${project.description}">Beskrivelse</p>
                 <p>Start: <span th:text="${project.startDate}"></span></p>
                 <p>Deadline: <span th:text="${project.deadline}"></span></p>
+                <p th:if="${project.status != null}">Status: <span th:text="${project.status.label}">On track</span></p>
+                <p>Progress: <progress max="100" th:value="${project.progress}"></progress>
+                    <span th:text="|${project.progress} %|">0 %</span>
+                </p>
                 <p>Total time estimate:
                 <span th:text="${#numbers.formatDecimal(project.totalTimeEstimate,1,2)}">0.00</span>
                 hours
