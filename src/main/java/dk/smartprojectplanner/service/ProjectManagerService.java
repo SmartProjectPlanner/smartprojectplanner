@@ -2,6 +2,7 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.ProjectManager;
 import dk.smartprojectplanner.repository.ProjectManagerRepository;
+import dk.smartprojectplanner.utility.ProjectManagerValidator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -15,10 +16,14 @@ public class ProjectManagerService {
 
     private final ProjectManagerRepository projectManagerRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ProjectManagerValidator projectManagerValidator;
 
-    public ProjectManagerService(ProjectManagerRepository projectManagerRepository, PasswordEncoder passwordEncoder) {
+    public ProjectManagerService(ProjectManagerRepository projectManagerRepository,
+                                 PasswordEncoder passwordEncoder,
+                                 ProjectManagerValidator projectManagerValidator) {
         this.projectManagerRepository = projectManagerRepository;
         this.passwordEncoder = passwordEncoder;
+        this.projectManagerValidator = projectManagerValidator;
     }
 
     /**
@@ -47,12 +52,7 @@ public class ProjectManagerService {
      * @throws IllegalArgumentException email already exists in database
      */
     private void validateUser(ProjectManager projectManager) {
-        if (projectManager.getName() == null || projectManager.getName().isBlank()) {
-            throw new IllegalArgumentException("Name can not be blank");
-
-        } else if (projectManager.getEmail() == null || !projectManager.getEmail().contains("@")) {
-            throw new IllegalArgumentException("Email is invalid");
-        }
+       projectManagerValidator.validate(projectManager);
 
         List<String> existingEmails = projectManagerRepository.emailExists();
 

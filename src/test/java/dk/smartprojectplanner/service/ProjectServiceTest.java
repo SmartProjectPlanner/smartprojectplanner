@@ -9,10 +9,12 @@ import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.ProjectValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
@@ -45,6 +47,9 @@ class ProjectServiceTest {
 
     @Mock
     private TaskService taskService;
+
+    @Spy
+    private ProjectValidator projectValidator;
 
     @InjectMocks
     private ProjectService projectService;
