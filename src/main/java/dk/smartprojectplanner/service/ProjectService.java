@@ -41,6 +41,7 @@ public class ProjectService {
      * @param associateRepository           the repository to find associates
      * @param taskRepository                the repository to calculate tasks time estimates
      * @param taskService                   the service used to find the planning status of tasks
+     * @param projectValidator              the utility class used to validate projects
      */
     public ProjectService(
             ProjectRepository projectRepository,
