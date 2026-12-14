@@ -37,17 +37,6 @@ public class ProjectManagerRepositoryTest {
 
     }
 
-    @Test
-    void projectManagerEmailAlreadyExists() {
-        ProjectManager existingProjectManager = new ProjectManager(1,"Daniel", "daniel@gmail.com", "1234");
-        ProjectManager newProjectManager = new ProjectManager(2,"Simon", "daniel@gmail.com", "2345");
-
-        projectManagerRepository.save(existingProjectManager, "hashedPassword");
-
-        assertThatThrownBy(() -> projectManagerRepository.emailExists(newProjectManager))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Email already exists");
-    }
 
 
     /**

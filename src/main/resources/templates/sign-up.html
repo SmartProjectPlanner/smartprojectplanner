@@ -11,7 +11,9 @@ xmlns:th="https://www.thymeleaf.org">
 
 <h1>Opret en konto</h1>
 
-<form onsubmit="alert('Your account is now created! ')" th:action="@{/register}" th:object="${newAccount}" method ="post">
+<p th:if="${error}" th:text="${error}"></p>
+
+<form  th:action="@{/register}" th:object="${projectManager}" method ="post">
 
     <label for="1"> Name </label>
     <input id="1" type="text" th:field="*{name}" required>
@@ -26,6 +28,7 @@ xmlns:th="https://www.thymeleaf.org">
     <a th:href="@{/login}"> Back </a>
 
 </form>
+
 
 </body>
 

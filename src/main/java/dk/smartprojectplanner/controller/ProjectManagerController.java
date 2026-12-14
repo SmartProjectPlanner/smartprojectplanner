@@ -31,7 +31,7 @@ public class ProjectManagerController {
      */
     @GetMapping("/registerForm")
     public String showRegisterForm(Model model) {
-        model.addAttribute("newAccount", new ProjectManager());
+        model.addAttribute("projectManager", new ProjectManager());
         return "sign-up";
     }
 
@@ -39,13 +39,22 @@ public class ProjectManagerController {
      * Receives http request from html form and sends the info the user filled out to the service class
      *
      * @param projectManager stores the info from html form in a java object
+     * @param redirectAttributes used to show success message across multiple HTTP requests
+     * @param model used as a container that sends error data from controller to html page
      * @return redirects user to login html page, so the user accidentally does not fill out the same info
      * in the form twice
      */
     @PostMapping("/register")
-    public String register(@ModelAttribute ProjectManager projectManager) {
-        projectManagerService.register(projectManager);
-        return "redirect:/login";
+    public String register(@ModelAttribute ProjectManager projectManager, RedirectAttributes  redirectAttributes, Model model) {
+
+        try {
+            projectManagerService.register(projectManager);
+            redirectAttributes.addFlashAttribute("successMessage", "Your account is now created.");
+            return "redirect:/login";
+        } catch(IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+            return "sign-up";
+        }
     }
 
     /**

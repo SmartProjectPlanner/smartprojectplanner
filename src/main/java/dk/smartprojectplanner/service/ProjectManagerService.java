@@ -5,6 +5,8 @@ import dk.smartprojectplanner.repository.ProjectManagerRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * Handles business logic for registration and authentication projectmanagers
  */
@@ -42,6 +44,7 @@ public class ProjectManagerService {
      * @param projectManager object variable
      * @throws IllegalArgumentException name can not be blank
      * @throws IllegalArgumentException email is invalid
+     * @throws IllegalArgumentException email already exists in database
      */
     private void validateUser(ProjectManager projectManager) {
         if (projectManager.getName() == null || projectManager.getName().isBlank()) {
@@ -49,6 +52,14 @@ public class ProjectManagerService {
 
         } else if (projectManager.getEmail() == null || !projectManager.getEmail().contains("@")) {
             throw new IllegalArgumentException("Email is invalid");
+        }
+
+        List<String> existingEmails = projectManagerRepository.emailExists();
+
+        for(String existingEmail : existingEmails) {
+            if(projectManager.getEmail().equals(existingEmail)) {
+                throw new IllegalArgumentException("E-mail already exists");
+            }
         }
     }
 
