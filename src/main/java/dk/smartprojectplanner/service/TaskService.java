@@ -3,6 +3,7 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.*;
 import dk.smartprojectplanner.repository.*;
+import dk.smartprojectplanner.utility.TaskValidator;
 import dk.smartprojectplanner.utility.WorkingDays;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
@@ -23,6 +24,7 @@ public class TaskService {
     private final TaskAssignmentRepository taskAssignmentRepository;
     private final AssociateRepository associateRepository;
     private final ProjectAssociateRepository projectAssociateRepository;
+    private final TaskValidator taskValidator;
 
 
     /**
@@ -37,12 +39,14 @@ public class TaskService {
      * @param associateRepository        the repository for associates
      * @param projectAssociateRepository the repository for a projects associates
      * @param taskAssignmentRepository   the repository for a tasks associates
+     * @param taskValidator              the utility class to validate a task
      */
     public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository,
                        WorkingDays workingDays, SubProjectRepository subprojectRepository,
                        TaskAssignmentRepository taskAssignmentRepository,
                        AssociateRepository associateRepository,
-                       ProjectAssociateRepository projectAssociateRepository) {
+                       ProjectAssociateRepository projectAssociateRepository,
+                       TaskValidator taskValidator) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
@@ -51,6 +55,7 @@ public class TaskService {
         this.taskAssignmentRepository = taskAssignmentRepository;
         this.associateRepository = associateRepository;
         this.projectAssociateRepository = projectAssociateRepository;
+        this.taskValidator = taskValidator;
     }
 
     /**
@@ -111,58 +116,6 @@ public class TaskService {
             throw new IllegalArgumentException("You do not have access to the project.");
         }
         return project;
-    }
-
-    /**
-     * Checks all rules for a task before it is saved.
-     * If the task belongs to a subproject, the subproject must exist, belong to the same project
-     * and the start date of the task must lie within the start and end date of the subproject.
-     *
-     * @param task             the task to validate
-     * @param projectManagerId the id of the project manager
-     * @throws IllegalArgumentException with the first rule that is broken
-     */
-    private void validate(Task task, int projectManagerId) {
-        if (task.getTitle() == null || task.getTitle().isBlank()) {
-            throw new IllegalArgumentException("Title must be filled out.");
-        }
-        if (task.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Title cannot be longer than 100 characters.");
-        }
-        if (task.getDescription() != null && task.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Description cannot be longer than 250 characters.");
-        }
-        if (task.getTimeEstimate() <= 0) {
-            throw new IllegalArgumentException("Time estimate must be greater than 0.");
-        }
-        if (task.getTimeEstimate() > 99999.99) {
-            throw new IllegalArgumentException("Time estimate cannot be higher than 99999.99 timer.");
-        }
-        if (task.getStartDate() == null) {
-            throw new IllegalArgumentException("Start date must be filled out.");
-        }
-
-        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
-
-        if (task.getStartDate().isBefore(project.getStartDate())) {
-            throw new IllegalArgumentException("Start date cannot be before the projects start date.");
-        }
-        if (task.getStartDate().isAfter(project.getDeadline())) {
-            throw new IllegalArgumentException("Start date cannot be after the projects deadline.");
-        }
-        if (task.getSubprojectId() != null) {
-            SubProject subProject = subprojectRepository.findById(task.getSubprojectId())
-                    .orElseThrow(() -> new IllegalArgumentException("Subproject does not exist."));
-
-            if (subProject.getProjectId() != task.getProjectId()) {
-                throw new IllegalArgumentException("Subproject does not belong to this project.");
-            }
-            if (task.getStartDate().isBefore(subProject.getStartDate())
-                    || task.getStartDate().isAfter(subProject.getEndDate())) {
-                throw new IllegalArgumentException(
-                        "Start date must be within the subprojects start and end date.");
-            }
-        }
     }
 
     /**
@@ -299,7 +252,7 @@ public class TaskService {
     public void assignAssociate(int taskId, int associateId, double plannedHoursPerDay, int projectManagerId) {
         Task task = getOwnedTask(taskId, projectManagerId);
 
-        validatePlannedHours(plannedHoursPerDay);
+        taskValidator.validatePlannedHours(plannedHoursPerDay);
 
         Associate associate = getAssociate(associateId);
 
@@ -329,7 +282,7 @@ public class TaskService {
     public void updatePlannedHours(int taskId, int associateId, double plannedHoursPerDay, int projectManagerId) {
         Task task = getOwnedTask(taskId, projectManagerId);
 
-        validatePlannedHours(plannedHoursPerDay);
+        taskValidator.validatePlannedHours(plannedHoursPerDay);
 
         Associate associate = getAssociate(associateId);
 
@@ -402,14 +355,6 @@ public class TaskService {
         return optionalAssociate.get();
     }
 
-    /**
-     * Private helping method to validate planned hours, they must be greater than 0.
-     */
-    private void validatePlannedHours(double plannedHoursPerDay) {
-        if (plannedHoursPerDay <= 0) {
-            throw new IllegalArgumentException("Planned hours per day must be greater than 0.");
-        }
-    }
 
     /**
      * An associate's planned hours on one task cannot be higher than the associate's daily working hours.
@@ -597,5 +542,30 @@ public class TaskService {
             return 0;
         }
         return missingHours;
+    }
+
+    /**
+     * Checks all rules for a task before it is saved.
+     * The fields are checked with TaskValidator, then the project is found to check that it is owned by the manager.
+     * If the task belongs to a subproject, the subproject must exist, belong to the same project
+     * and the start date of the task must lie within the start and end date of the subproject.
+     *
+     * @param task             the task to validate
+     * @param projectManagerId the id of the project manager
+     * @throws IllegalArgumentException with the first rule that is broken
+     */
+    private void validate(Task task, int projectManagerId) {
+        taskValidator.validate(task);
+
+        Project project = getOwnedProject(task.getProjectId(), projectManagerId);
+
+        taskValidator.validateProjectDates(task, project);
+
+        if (task.getSubprojectId() != null) {
+            SubProject subProject = subprojectRepository.findById(task.getSubprojectId())
+                    .orElseThrow(() -> new IllegalArgumentException("Subproject does not exist."));
+
+            taskValidator.validateSubProjectDates(task, subProject);
+        }
     }
 }
