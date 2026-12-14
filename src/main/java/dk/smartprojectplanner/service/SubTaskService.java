@@ -27,6 +27,8 @@ public class SubTaskService {
      * Initializes the SubTaskRepository object with start values
      *
      * @param subTaskRepository the repository object that spring injects when needed
+     * @param taskService the service class for tasks
+     * @param subTaskValidator the utility class used to validate subtasks
      */
     public SubTaskService(SubTaskRepository subTaskRepository, TaskService taskService, SubTaskValidator subTaskValidator) {
         this.subTaskRepository = subTaskRepository;
