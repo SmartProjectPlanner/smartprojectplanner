@@ -32,13 +32,11 @@ class ProjectManagerServiceTest{
     @Mock
     private ProjectManagerRepository projectManagerRepository;
 
-    private ProjectManagerService projectManagerService;
-
     @Spy
     private ProjectManagerValidator projectManagerValidator;
 
     @InjectMocks
-    ProjectManagerService service;
+    private ProjectManagerService projectManagerService;
 
     @BeforeEach
     void setUp(){
@@ -117,7 +115,7 @@ class ProjectManagerServiceTest{
 
         ProjectManager newProjectManager = new ProjectManager(1, "Carl", "carl@gmail.com", "321");
 
-        service.register(newProjectManager);
+        projectManagerService.register(newProjectManager);
 
         ArgumentCaptor<ProjectManager> captor = forClass(ProjectManager.class);
         var hashCaptor = forClass(String.class);
@@ -135,7 +133,7 @@ class ProjectManagerServiceTest{
 
         ProjectManager newProjectManager = new ProjectManager(1, "", "samuel@gmail.com", "code");
 
-        assertThatThrownBy(() -> service.register(newProjectManager))
+        assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Name can not be blank");
     }
@@ -145,7 +143,7 @@ class ProjectManagerServiceTest{
 
         ProjectManager newProjectManager = new ProjectManager(1, "simon", "simongmail.com", "denBedsteIverden");
 
-        assertThatThrownBy(() -> service.register(newProjectManager))
+        assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email is invalid");
     }
@@ -155,7 +153,7 @@ class ProjectManagerServiceTest{
 
         ProjectManager newProjectManager = new ProjectManager(1, "lauge", "", "kode");
 
-        assertThatThrownBy(() -> service.register(newProjectManager))
+        assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email is invalid");
 

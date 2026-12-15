@@ -1,6 +1,8 @@
 package dk.smartprojectplanner.service;
 
+import dk.smartprojectplanner.model.Project;
 import dk.smartprojectplanner.model.SubTask;
+import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.SubTaskRepository;
 import dk.smartprojectplanner.utility.SubTaskValidator;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,10 +43,10 @@ public class SubTaskServiceTest {
     @InjectMocks
     private SubTaskService subTaskService;
 
-    public SubTask validSubTask() {
+    public SubTask validSubTask(int taskId) {
         SubTask subTask = new SubTask();
         subTask.setId(1);
-        subTask.setTaskId(1);
+        subTask.setTaskId(taskId);
         subTask.setTitle("Stor opgave");
         subTask.setDescription("Beskrivelsen");
         subTask.setDone(false);
@@ -51,17 +54,43 @@ public class SubTaskServiceTest {
         return subTask;
     }
 
+    private Task validTask(int projectId) {
+        Task task = new Task();
+        task.setId(1);
+        task.setProjectId(projectId);
+        task.setTitle("Stor Opgave");
+        task.setDescription("Stor Beskrivelse");
+        task.setTimeEstimate(4);
+        task.setStartDate(LocalDate.of(2030, 12, 30));
+        return task;
+    }
+
+    private Project validProject() {
+        Project project = new Project();
+        project.setId(1);
+        project.setProjectManagerId(1);
+        project.setTitle("Et projekt");
+        project.setDescription("Beksrivelse");
+        project.setStartDate(LocalDate.of(2030, 6, 1));
+        project.setDeadline(LocalDate.of(2030, 12, 1));
+        return project;
+    }
+
     /**
      * throws exception when trying to create subtask because title is null and subtask is not saved in repository
      */
     @Test
     void createSubTask_titleIsNull_throwsAndDoesNotSave() {
-        SubTask subTask = validSubTask();
+        Project project = validProject();
+
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
         subTask.setTitle(null);
 
         IllegalArgumentException e = assertThrows(
                 IllegalArgumentException.class,
-                () -> subTaskService.save(subTask));
+                () -> subTaskService.save(subTask, project.getId(), project.getProjectManagerId()));
 
         assertEquals("Title has to be filled out. ", e.getMessage());
         verify(subTaskRepository, never()).save(any(SubTask.class));
@@ -72,12 +101,16 @@ public class SubTaskServiceTest {
      */
     @Test
     void createSubTask_titleIsBlank_throwsAndDoesNotSave() {
-        SubTask subTask = validSubTask();
+        Project project = validProject();
+
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
         subTask.setTitle(" ");
 
         IllegalArgumentException e = assertThrows(
                 IllegalArgumentException.class,
-                () -> subTaskService.save(subTask));
+                () -> subTaskService.save(subTask, project.getId(), project.getProjectManagerId()));
 
         assertEquals("Title has to be filled out. ", e.getMessage());
         verify(subTaskRepository, never()).save(any(SubTask.class));
@@ -88,12 +121,16 @@ public class SubTaskServiceTest {
      */
     @Test
     void createSubTask_titleIsToLong_throwsAndDoesNotSave() {
-        SubTask subTask = validSubTask();
+        Project project = validProject();
+
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
         subTask.setTitle("m".repeat(101));
 
         IllegalArgumentException e = assertThrows(
                 IllegalArgumentException.class,
-                () -> subTaskService.save(subTask));
+                () -> subTaskService.save(subTask, project.getId(), project.getProjectManagerId()));
 
         assertEquals("Title can not be more then 100 characters. ", e.getMessage());
         verify(subTaskRepository, never()).save(any(SubTask.class));
@@ -104,9 +141,15 @@ public class SubTaskServiceTest {
      */
     @Test
     void createSubTask_validSubTask_DoesSave() {
-        SubTask subTask = validSubTask();
+        Project project = validProject();
 
-        subTaskService.save(subTask);
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
+
+        when(taskService.getTaskById(project.getId(), task.getId(), project.getProjectManagerId())).thenReturn(task);
+
+        subTaskService.save(subTask, project.getId(), project.getProjectManagerId());
 
         verify(subTaskRepository).save(subTask);
     }
@@ -116,7 +159,11 @@ public class SubTaskServiceTest {
      */
     @Test
     void getAllSubTasks_validSubTasks_subTasksReturned() {
-        List<SubTask> subTasks = List.of(validSubTask());
+        Project project = validProject();
+
+        Task task = validTask(project.getId());
+
+        List<SubTask> subTasks = List.of(validSubTask(task.getId()));
 
         when(subTaskRepository.findAllById(1)).thenReturn(subTasks);
 
@@ -135,15 +182,21 @@ public class SubTaskServiceTest {
     @Test
     void editSubTask_validSubTask_subTaskUpdated() {
 
-        SubTask subTask = validSubTask();
+        Project project = validProject();
+
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
 
         when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
+
+        when(taskService.getTaskById(project.getId(), task.getId(), project.getProjectManagerId())).thenReturn(task);
 
         subTask.setTitle("Ny title");
         subTask.setDescription("Ny beskrivelse");
         subTask.setDone(true);
 
-        subTaskService.editSubTask(subTask, subTask.getTaskId(), subTask.getId());
+        subTaskService.editSubTask(subTask, project.getId(), subTask.getTaskId(), subTask.getId(), project.getProjectManagerId());
 
         ArgumentCaptor<SubTask> captor = ArgumentCaptor.forClass(SubTask.class);
         ArgumentCaptor<Integer> captorId = ArgumentCaptor.forClass(Integer.class);
@@ -161,15 +214,18 @@ public class SubTaskServiceTest {
      */
     @Test
     void editSubTask_taskIdDoesNotMatch_throwsException() {
+        Project project = validProject();
 
-        SubTask subTask = validSubTask();
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
 
         when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
 
         subTask.setTaskId(33);
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> subTaskService.editSubTask(subTask, 1, 1)
+                () -> subTaskService.editSubTask(subTask, 1, 1, 1, 1)
         );
 
         assertThat(e.getMessage()).isEqualTo("Task id does not match subtask. ");
@@ -183,14 +239,17 @@ public class SubTaskServiceTest {
      */
     @Test
     void editSubTask_SubTaskByIdCanNotBeFound_throwsException() {
+        Project project = validProject();
 
-        SubTask subTask = validSubTask();
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
         subTask.setId(5);
 
         when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.empty());
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> subTaskService.editSubTask(subTask, 1, 1));
+                () -> subTaskService.editSubTask(subTask, 1, 1, 1, 1));
 
         assertThat(e.getMessage()).isEqualTo("Subtask could not be found ");
 
@@ -204,12 +263,17 @@ public class SubTaskServiceTest {
      */
     @Test
     void deleteSubTask_validSubTask_deletesFromDatabase() {
+        Project project = validProject();
 
-        SubTask subTask = validSubTask();
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
 
         when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
 
-        subTaskService.deleteSubTask(subTask.getTaskId(), subTask.getId());
+        when(taskService.getTaskById(project.getId(), task.getId(), project.getProjectManagerId())).thenReturn(task);
+
+        subTaskService.deleteSubTask(project.getId(), subTask.getTaskId(), subTask.getId(), project.getProjectManagerId());
 
         verify(subTaskRepository).delete(subTask.getId());
 
@@ -225,7 +289,7 @@ public class SubTaskServiceTest {
         when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.empty());
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> subTaskService.deleteSubTask(1, 1));
+                () -> subTaskService.deleteSubTask(1, 1, 1, 1));
 
         assertThat(e.getMessage()).isEqualTo("Subtask could not be found ");
 
@@ -240,14 +304,18 @@ public class SubTaskServiceTest {
     @Test
     void deleteSubTask_taskIdDoesNotMatch_throwsException() {
 
-        SubTask subTask = validSubTask();
+        Project project = validProject();
+
+        Task task = validTask(project.getId());
+
+        SubTask subTask = validSubTask(task.getId());
         subTask.setTaskId(22);
 
         when(subTaskRepository.findSubTaskById(1)).thenReturn(Optional.of(subTask));
 
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> subTaskService.deleteSubTask(1, 1)
+                () -> subTaskService.deleteSubTask(1, 1, 1, 1)
         );
 
         assertThat(e.getMessage()).isEqualTo("Task id does not match subtask. ");
