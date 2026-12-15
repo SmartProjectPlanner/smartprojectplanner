@@ -12,13 +12,17 @@ public enum ProjectStatus {
 
     private final String label;
 
+    /**
+     * Creates a status with a user-friendly label.
+     *
+     * @param label the text shown to the user
+     */
     ProjectStatus(String label) {
         this.label = label;
     }
 
-    /**
-     * @return  the text shown to the user
-     */
+   //-----Getters-----
+
     public String getLabel() {
         return label;
     }

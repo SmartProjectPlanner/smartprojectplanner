@@ -23,13 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-
 /**
- * Unit test for SubTaskService
+ * Unit tests for SubTaskService.
+ * The repository and TaskService are mocked, while the validation is a spy,
+ * so the real validation rules run in the tests.
  */
 @ExtendWith(MockitoExtension.class)
 public class SubTaskServiceTest {
-
 
     @Mock
     private SubTaskRepository subTaskRepository;
@@ -43,6 +43,14 @@ public class SubTaskServiceTest {
     @InjectMocks
     private SubTaskService subTaskService;
 
+    //----testData----
+
+    /**
+     * Creates a valid subtask to use as test data.
+     *
+     * @param taskId    the id of the task the subtask belongs to
+     * @return          a subtask with an id, a title and a description, marked as not done
+     */
     public SubTask validSubTask(int taskId) {
         SubTask subTask = new SubTask();
         subTask.setId(1);
@@ -54,6 +62,12 @@ public class SubTaskServiceTest {
         return subTask;
     }
 
+    /**
+     * Creates a valid task to use as test data.
+     *
+     * @param projectId the id of the project the task belongs to
+     * @return          a task with an id, a title, a description, a time estimate of 4 hours and a start date
+     */
     private Task validTask(int projectId) {
         Task task = new Task();
         task.setId(1);
@@ -65,6 +79,11 @@ public class SubTaskServiceTest {
         return task;
     }
 
+    /**
+     * Creates a valid project to use as test data.
+     *
+     * @return a project with an id, a project manager id, a title, a description, a start date and a dealine
+     */
     private Project validProject() {
         Project project = new Project();
         project.setId(1);
@@ -76,8 +95,10 @@ public class SubTaskServiceTest {
         return project;
     }
 
+    //----createSubTask----
+
     /**
-     * throws exception when trying to create subtask because title is null and subtask is not saved in repository
+     * Throws exception when trying to create subtask because title is null and subtask is not saved in repository.
      */
     @Test
     void createSubTask_titleIsNull_throwsAndDoesNotSave() {
@@ -92,12 +113,12 @@ public class SubTaskServiceTest {
                 IllegalArgumentException.class,
                 () -> subTaskService.save(subTask, project.getId(), project.getProjectManagerId()));
 
-        assertEquals("Title has to be filled out. ", e.getMessage());
+        assertEquals("Title has to be filled out.", e.getMessage());
         verify(subTaskRepository, never()).save(any(SubTask.class));
     }
 
     /**
-     *  throws exception when trying to create subtask because title is blank and subtask is not saved in repository
+     * Throws exception when trying to create subtask because title is blank and subtask is not saved in repository.
      */
     @Test
     void createSubTask_titleIsBlank_throwsAndDoesNotSave() {
@@ -112,12 +133,12 @@ public class SubTaskServiceTest {
                 IllegalArgumentException.class,
                 () -> subTaskService.save(subTask, project.getId(), project.getProjectManagerId()));
 
-        assertEquals("Title has to be filled out. ", e.getMessage());
+        assertEquals("Title has to be filled out.", e.getMessage());
         verify(subTaskRepository, never()).save(any(SubTask.class));
     }
 
     /**
-     *  throws exception when trying to create subtask because title is over 100 characters and subtask is not saved in repository
+     * Throws exception when trying to create subtask because title is over 100 characters and subtask is not saved in repository.
      */
     @Test
     void createSubTask_titleIsToLong_throwsAndDoesNotSave() {
@@ -132,12 +153,12 @@ public class SubTaskServiceTest {
                 IllegalArgumentException.class,
                 () -> subTaskService.save(subTask, project.getId(), project.getProjectManagerId()));
 
-        assertEquals("Title can not be more then 100 characters. ", e.getMessage());
+        assertEquals("Title must not be greater than 100 characters.", e.getMessage());
         verify(subTaskRepository, never()).save(any(SubTask.class));
     }
 
     /**
-     * valid subtask in service calls repository class and saves subtask
+     * Valid subtask in service calls repository class and saves subtask.
      */
     @Test
     void createSubTask_validSubTask_DoesSave() {
@@ -154,8 +175,10 @@ public class SubTaskServiceTest {
         verify(subTaskRepository).save(subTask);
     }
 
+    //----getAllSubTasks----
+
     /**
-     * valid subtasks are returned with a specific task id
+     * Valid subtasks are returned with a specific task id.
      */
     @Test
     void getAllSubTasks_validSubTasks_subTasksReturned() {
@@ -173,11 +196,12 @@ public class SubTaskServiceTest {
 
         verify(subTaskRepository).findAllById(1);
         verify(taskService).getTaskById(1, 1, 1);
-
     }
 
+    //----editSubTask----
+
     /**
-     * Test if an edited valid subtask is saved in database
+     * Test if an edited valid subtask is saved in database.
      */
     @Test
     void editSubTask_validSubTask_subTaskUpdated() {
@@ -192,8 +216,8 @@ public class SubTaskServiceTest {
 
         when(taskService.getTaskById(project.getId(), task.getId(), project.getProjectManagerId())).thenReturn(task);
 
-        subTask.setTitle("Ny title");
-        subTask.setDescription("Ny beskrivelse");
+        subTask.setTitle("New Title");
+        subTask.setDescription("New Description");
         subTask.setDone(true);
 
         subTaskService.editSubTask(subTask, project.getId(), subTask.getTaskId(), subTask.getId(), project.getProjectManagerId());
@@ -203,14 +227,13 @@ public class SubTaskServiceTest {
         verify(subTaskRepository).update(captor.capture(), captorId.capture());
 
         assertThat(captorId.getValue()).isEqualTo(1);
-        assertThat(captor.getValue().getTitle()).isEqualTo("Ny title");
-        assertThat(captor.getValue().getDescription()).isEqualTo("Ny beskrivelse");
+        assertThat(captor.getValue().getTitle()).isEqualTo("New Title");
+        assertThat(captor.getValue().getDescription()).isEqualTo("New Description");
         assertThat(captor.getValue().getDone()).isEqualTo(true);
-
     }
 
     /**
-     * Task id does not match the subtasks task id and throws an exception
+     * Task id does not match the subtasks task id and throws an exception.
      */
     @Test
     void editSubTask_taskIdDoesNotMatch_throwsException() {
@@ -235,7 +258,7 @@ public class SubTaskServiceTest {
     }
 
     /**
-     * findSubTaskById can not find the subtask provided with its id in the database, and throws an exception
+     * FindSubTaskById can not find the subtask provided with its id in the database, and throws an exception.
      */
     @Test
     void editSubTask_SubTaskByIdCanNotBeFound_throwsException() {
@@ -257,9 +280,10 @@ public class SubTaskServiceTest {
         verify(subTaskRepository, never()).update(any(SubTask.class), any(int.class));
     }
 
+    //----deleteSubTask----
 
     /**
-     * Finds old subtask in database, validates if task id matches old subtask task id and calls delete in repository
+     * Finds old subtask in database, validates if task id matches old subtask task id and calls delete in repository.
      */
     @Test
     void deleteSubTask_validSubTask_deletesFromDatabase() {
@@ -280,7 +304,7 @@ public class SubTaskServiceTest {
     }
 
     /**
-     * Finds old subtask in database, it does not find it and throws exception
+     * Finds old subtask in database, it does not find it and throws exception.
      */
     @Test
     void deleteSubTask_SubTaskByIdCanNotBeFound_throwsException() {
@@ -295,11 +319,10 @@ public class SubTaskServiceTest {
 
 
         verify(subTaskRepository, never()).delete(any(int.class));
-
     }
 
     /**
-     * Task id does not match the subtasks task id and throws an exception
+     * Task id does not match the subtasks task id and throws an exception.
      */
     @Test
     void deleteSubTask_taskIdDoesNotMatch_throwsException() {
@@ -321,9 +344,5 @@ public class SubTaskServiceTest {
         assertThat(e.getMessage()).isEqualTo("Task id does not match subtask. ");
 
         verify(subTaskRepository, never()).delete(any(int.class));
-
     }
-
 }
-
-

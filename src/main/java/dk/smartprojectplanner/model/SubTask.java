@@ -1,16 +1,25 @@
 package dk.smartprojectplanner.model;
 
-//The blueprint/model of a sub task
+/**
+ * Represents a subtask, a smaller piece of work that belongs to a task.
+ */
 public class SubTask {
 
-    //subtask attributes
     private int id;
     private int taskId;
     private String title;
     private String description;
     private boolean done;
 
-    // initialize a objects start values with arguments
+    /**
+     * Creates a subtask with all fields set.
+     *
+     * @param id           the unique id of the subtask
+     * @param taskId       the id of the task the subtask belongs to
+     * @param title        the title of the subtask
+     * @param description  a description of the work to be done
+     * @param done         true if the subtask is completed, false otherwise
+     */
     public SubTask(int id, int taskId, String title, String description, boolean done) {
         this.id = id;
         this.taskId = taskId;
@@ -19,11 +28,15 @@ public class SubTask {
         this.done = done;
     }
 
+    /**
+     * Creates an empty subtask. Used when fields are set afterwards,
+     * e.g. by a form binding or a row mapper.
+     */
     public SubTask() {
-
     }
 
-    // Getters to get a private attribute from a class
+    //-----Getters-----
+
     public int getId() {
         return id;
     }
@@ -44,7 +57,7 @@ public class SubTask {
         return done;
     }
 
-    // Setters for setting the value of private attributes
+    //-----Setters-----
 
     public void setId(int id) {
         this.id = id;

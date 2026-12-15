@@ -27,7 +27,7 @@
     <h1 th:text="${subproject.title}">Subproject Title</h1>
 
     <p th:if="${subproject.description != null}"
-       th:text="${subproject.description}">Subproject description</p>
+       th:text="${subproject.description}">Subproject Description</p>
 
     <p>
         Start:
@@ -40,7 +40,7 @@
     </p>
 
     <p>
-        Total time estimate:
+        Total Time Estimate:
         <span th:text="${#numbers.formatDecimal(
                 subProjectTotalTimeEstimate, 1, 2)}">0.00</span>
         hours
@@ -111,9 +111,9 @@
         <thead>
         <tr>
             <th>Title</th>
-            <th>Time estimate</th>
-            <th>Required hours per day</th>
-            <th>Start date</th>
+            <th>Time Estimate</th>
+            <th>Required Hours Per Day</th>
+            <th>Start Date</th>
             <th>Done</th>
             <th></th>
         </tr>

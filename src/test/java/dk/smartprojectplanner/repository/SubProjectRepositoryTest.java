@@ -36,6 +36,8 @@ public class SubProjectRepositoryTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    //----testData----
+
     /**
      * Saves a project owned by project manager 1 and returns its id.
      * save() only returns the number of rows, so the id is read with MAX(id).
@@ -71,6 +73,8 @@ public class SubProjectRepositoryTest {
         return subProject;
     }
 
+    //----save----
+
     /**
      * A saved subproject can be read back with the same values and a generated id.
      */
@@ -90,6 +94,8 @@ public class SubProjectRepositoryTest {
         assertThat(found.get(0).getStartDate()).isEqualTo(LocalDate.of(2026, 12, 5));
         assertThat(found.get(0).getEndDate()).isEqualTo(LocalDate.of(2026, 12, 31));
     }
+
+    //----findById----
 
     /**
      * findById returns the subproject when it exists.
@@ -113,6 +119,8 @@ public class SubProjectRepositoryTest {
     void findById_unknownId_returnsEmpty() {
         assertThat(subProjectRepository.findById(9999)).isEmpty();
     }
+
+    //----findByProjectId----
 
     /**
      * findByProjectId returns the subprojects ordered by start date, and only the ones in that project.
@@ -140,6 +148,8 @@ public class SubProjectRepositoryTest {
         assertThat(subProjectRepository.findByProjectId(projectId)).isEmpty();
     }
 
+    //----update----
+
     /**
      * update changes title, description and dates, but not the project.
      */
@@ -163,6 +173,8 @@ public class SubProjectRepositoryTest {
         assertThat(found.getEndDate()).isEqualTo(LocalDate.of(2026, 12, 25));
         assertThat(found.getProjectId()).isEqualTo(projectId);
     }
+
+    //----delete----
 
     /**
      * delete removes the subproject, and gives 0 rows for an id that does not exist.

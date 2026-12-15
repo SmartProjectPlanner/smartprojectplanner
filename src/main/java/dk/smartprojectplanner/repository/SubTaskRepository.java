@@ -15,12 +15,12 @@ import java.util.Optional;
 public class SubTaskRepository {
 
     /**
-     * A variable of a spring boot class that can perform sql queries
+     * A variable of a spring boot class that can perform SQL queries.
      */
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Constructor initializes the jdbcTemplate dependency, object is created and managed by spring
+     * Constructor initializes the jdbcTemplate dependency, object is created and managed by spring.
      *
      * @param jdbcTemplate instance of jdbcTemplate
      */
@@ -29,8 +29,8 @@ public class SubTaskRepository {
     }
 
     /**
-     * Receives subtask object when the service class calls this method and sends a sql query to our database
-     * to insert a subtask
+     * Receives subtask object when the service class calls this method and sends a SQL query to our database
+     * to insert a subtask.
      *
      * @param subTask the argument of a subTask with filled out attributes
      * @return number of rows affected, 1 = successful insert or 0 = failed insert
@@ -44,8 +44,8 @@ public class SubTaskRepository {
     }
 
     /**
-     * Receives taskId when the service class calls this methods and sends a sql query to our database
-     * to select all subtasks belonging to that id
+     * Receives taskId when the service class calls this method and sends a SQL query to our database
+     * to select all subtasks belonging to that id.
      *
      * @param taskId the argument of the taskId, used for the WHERE clause
      * @return list of subtasks
@@ -61,8 +61,8 @@ public class SubTaskRepository {
     }
 
     /**
-     * Receives subtask object when service calls this method and sends a sql query to our database
-     * to update the subtask table where the row matches the id
+     * Receives subtask object when service calls this method and sends a SQL query to our database
+     * to update the subtask table where the row matches the id.
      *
      * @param subTask the object of a subtask
      * @return number of rows affected
@@ -78,8 +78,8 @@ public class SubTaskRepository {
     }
 
     /**
-     * Receives subtask by its id when service calls this method and send a sql query to our database to read the subtask row with
-     * that subtask id
+     * Receives subtask by its id when service calls this method and send a SQL query to our database to read the subtask row with
+     * that subtask id.
      *
      * @param subTaskId id of the subtask, originally came from controller endpoint URL
      * @return optional that either has a subtask or nothing
@@ -96,8 +96,8 @@ public class SubTaskRepository {
     }
 
     /**
-     *  Receives subtask object when service calls this method and send a sql query to our database to delete the subtask row with
-     *  that subtask id
+     *  Receives subtask object when service calls this method and send a SQL query to our database to delete the subtask row with
+     *  that subtask id.
      *
      * @param subTaskId id of the subtask
      * @return number of rows affected
@@ -108,7 +108,5 @@ public class SubTaskRepository {
                 WHERE id = ?
                 """;
         return jdbcTemplate.update(sql, subTaskId);
-
     }
-
 }

@@ -26,7 +26,7 @@ public class SubProjectController {
 
 
     /**
-     * Creates the controller
+     * Creates the controller.
      *
      * @param subProjectService the service used to create subprojects
      * @param taskService the service to retrieve and calculate task information
@@ -135,7 +135,7 @@ public class SubProjectController {
     }
 
     /**
-     * Shows a subproject and the tasks belonging to it
+     * Shows a subproject and the tasks belonging to it.
      *
      * @param projectId the id of the project containing the subproject
      * @param subProjectId the id of the subproject to show

@@ -18,10 +18,10 @@ public class SubProjectValidator {
             throw new IllegalArgumentException("Title must be filled out.");
         }
         if (subProject.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Title cannot be higher than 100 characters.");
+            throw new IllegalArgumentException("Title must not be greater than 100 characters.");
         }
         if (subProject.getDescription() != null && subProject.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Description cannot be higher than 250 characters.");
+            throw new IllegalArgumentException("Description must not be greater than 250 characters.");
         }
         if (subProject.getStartDate() == null) {
             throw new IllegalArgumentException("Start date must be filled out.");

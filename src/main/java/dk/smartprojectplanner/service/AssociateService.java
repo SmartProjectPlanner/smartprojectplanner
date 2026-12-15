@@ -8,6 +8,11 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Service handling the business logi for associates.
+ * Validates associates using AssociateValidator and uses
+ * AssociateRepository to access the database.
+ */
 @Service
 public class AssociateService {
 
@@ -15,6 +20,12 @@ public class AssociateService {
 
     private final AssociateValidator associateValidator;
 
+    /**
+     * Creates the service.
+     *
+     * @param associateRepository   the repository used to access associate data
+     * @param associateValidator    the validator used to validate associate data
+     */
     public AssociateService(AssociateRepository associateRepository, AssociateValidator associateValidator){
         this.associateRepository = associateRepository;
         this.associateValidator = associateValidator;
@@ -23,7 +34,8 @@ public class AssociateService {
     /**
      * Receives the object from controller class, uses helping method validate from AssociateValidator class.
      * Calls the create() method in repository, unless validation returns true then an exception is thrown.
-     * uses the AssociateValidator method validate()
+     * uses the AssociateValidator method validate().
+     *
      * @param associate object variable from controller
      */
     public void createAssociate(Associate associate){
@@ -37,14 +49,13 @@ public class AssociateService {
                     "Email already exists. Please use a different email."
             );
         }
-
         //Kalder på create metoden i AssociateRepository.
         associateRepository.save(associate);
-
     }
 
     /**
      * Finds all associates that uses AssociateRepository's method findAll().
+     *
      * @return a list of associates, if it is not empty - otherwise throw exception.
      */
     public List<Associate> getAllAssociates(){
@@ -59,7 +70,8 @@ public class AssociateService {
     }
 
     /**
-     * Finds a specific associate that uses AssociateRepository's method findById()
+     * Finds a specific associate that uses AssociateRepository's method findById().
+     *
      * @param id unique identifier for an associate
      * @return an associate with the id from input, else throws new exception with errormessage.
      */
@@ -68,9 +80,9 @@ public class AssociateService {
                 .orElseThrow(() -> new IllegalArgumentException("Associate with id: " + id + " does not exist."));
     }
 
-
     /**
-     * Update a specific associate
+     * Update a specific associate.
+     *
      * @param associate associate object to update
      */
     public void updateAssociate(Associate associate) {
@@ -96,7 +108,8 @@ public class AssociateService {
     }
 
     /**
-     * Deletes a specific associate
+     * Deletes a specific associate.
+     *
      * @param id unique identifier for an associate
      * throws exception if deleted is false - uses boolean from delete() method in AssociateRepository
      */
@@ -109,7 +122,8 @@ public class AssociateService {
     }
 
     /**
-     * Private helping method to check if email exists
+     * Private helping method to check if email exists.
+     *
      * @param email input from user
      * @return true or false, based on the check in the database: true if email already exists in the database, false if it doesn't
      */

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Handles database operations for Associates
+ * Handles database operations for Associates.
  */
 @Repository
 public class AssociateRepository {
@@ -17,7 +17,7 @@ public class AssociateRepository {
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Creates the repository with access to the database through JdbcTemplate
+     * Creates the repository with access to the database through JdbcTemplate.
      *
      * @param jdbcTemplate handles SQL-queries
      */
@@ -25,10 +25,10 @@ public class AssociateRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-
     /**
      * Creates an associate in the associate table in the smartprojectplanner database.
-     * Uses SQL INSERT INTO associate(the table), with placeholder values ?, for name, email and workingHoursPerDay, replaced by user-input
+     * Uses SQL INSERT INTO associate(the table), with placeholder values ?, for name, email and workingHoursPerDay, replaced by user-input.
+     *
      * @param associate the object to create
      */
     public void save(Associate associate){
@@ -38,9 +38,9 @@ public class AssociateRepository {
         jdbcTemplate.update(sql, associate.getName(), associate.getEmail(), associate.getWorkingHoursPerDay());
     }
 
-
     /**
-     * Finds an associate via email
+     * Finds an associate via email.
+     *
      * @param email the email to search for
      * @return returns the first associate found, or an empty Optional if no associate has that email
      */
@@ -57,9 +57,9 @@ public class AssociateRepository {
         return associates.stream().findFirst();
     }
 
-
     /**
-     * Finds all associates
+     * Finds all associates.
+     *
      * @return a list of all associates
      */
     public List<Associate> findAll(){
@@ -69,9 +69,9 @@ public class AssociateRepository {
         return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Associate.class));
     }
 
-
     /**
-     * Finds a specific associate
+     * Finds a specific associate.
+     *
      * @param id the id of the associate to search for
      * @return returns the first associate found, or an empty Optional if no associate has that id
      */
@@ -86,9 +86,9 @@ public class AssociateRepository {
         return associates.stream().findFirst();
     }
 
-
     /**
-     * Update method for an associate
+     * Update method for an associate.
+     *
      * @param associate object
      * Uses jdbcTemplate.update(...) with getters from model class Associate
      */
@@ -103,9 +103,9 @@ public class AssociateRepository {
                 associate.getId());
     }
 
-
     /**
-     * Deletes a specific associate from the table
+     * Deletes a specific associate from the table.
+     *
      * @param id unique identifier for an associate (Primary Key)
      * @return true if rowsAffected is greater than 0 if not returns false
      */

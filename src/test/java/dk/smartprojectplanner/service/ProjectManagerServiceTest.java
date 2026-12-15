@@ -22,6 +22,11 @@ import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for ProjectManagerService.
+ * The repository is mocked, while the validator and the password encoder are real objects
+ * wrapped in spies, so the real validation and BCrypt hashing run in the tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class ProjectManagerServiceTest{
 
@@ -38,6 +43,9 @@ class ProjectManagerServiceTest{
     @InjectMocks
     private ProjectManagerService projectManagerService;
 
+    /**
+     * Creates the service with the mocked repository and the spies before each test.
+     */
     @BeforeEach
     void setUp(){
         projectManagerService =
@@ -46,6 +54,12 @@ class ProjectManagerServiceTest{
         passwordEncoder = new BCryptPasswordEncoder();
     }
 
+    //----loginReturns----
+
+    /**
+     * Verifies that login returns the project manager, when the email exists
+     * and the password matches the stored hash.
+     */
     @Test
     void loginReturnsProjectManagerWhenCredentialsAreCorrect() {
         String email = "villa@denseje.dk";
@@ -66,6 +80,12 @@ class ProjectManagerServiceTest{
         assertSame(expectedProjectManager, actualProjectManager);
     }
 
+    //----loginThrows----
+
+    /**
+     * Verifies that login throws an exception with a generic error message
+     * when the email exists but the password is incorrect.
+     */
     @Test
     void loginThrowsExceptionsWhenPasswordIsIncorrect(){
         String email = "villa@denseje.dk";
@@ -92,6 +112,10 @@ class ProjectManagerServiceTest{
         );
     }
 
+    /**
+     * Verifies that login throws an exception with the same generic error message
+     * when no project manager exists with the given email.
+     */
     @Test
     void loginThrowsExceptionWhenEmailIsUnkown(){
         String email = "villa@denmindreseje.dk";
@@ -110,6 +134,12 @@ class ProjectManagerServiceTest{
         );
     }
 
+    //----savesRegisteredUser----
+
+    /**
+     * Verifies that registering saves the project manager together with a hashed password,
+     * and that the hash matches the original password.
+     */
     @Test
     void savesRegisteredUserAndHashedPassword() {
 
@@ -128,6 +158,11 @@ class ProjectManagerServiceTest{
 
     }
 
+    //----register----
+
+    /**
+     * Verifies that registering a project manager with a blank name throws an exception.
+     */
     @Test
     void registerNameIsBlank() {
 
@@ -138,6 +173,9 @@ class ProjectManagerServiceTest{
                 .hasMessage("Name can not be blank");
     }
 
+    /**
+     * Verifies that registering a project manager with an email without "@" throws an exception.
+     */
     @Test
     void registerEmailWrongFormat() {
 
@@ -148,6 +186,9 @@ class ProjectManagerServiceTest{
                 .hasMessage("Email is invalid");
     }
 
+    /**
+     * Verifies that registering a project manager with a blank email throws exception.
+     */
     @Test
     void registerEmailIsBlack() {
 
@@ -156,9 +197,5 @@ class ProjectManagerServiceTest{
         assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email is invalid");
-
     }
-
 }
-
-

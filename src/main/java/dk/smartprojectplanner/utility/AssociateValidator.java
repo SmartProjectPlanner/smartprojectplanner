@@ -3,16 +3,20 @@ package dk.smartprojectplanner.utility;
 import dk.smartprojectplanner.model.Associate;
 import org.springframework.stereotype.Component;
 
+/**
+ * Validates associate data before it is used or saved.
+ * Uses EmailValidator to validate the email address.
+ */
 @Component
 public class AssociateValidator {
-
 
     private final EmailValidator emailValidator = new EmailValidator();
 
     /**
-     * Helping method to validate an associate
+     * Helping method to validate an associate.
+     *
      * @param associate from user-input.
-     * throws exceptions if: associate is null, associate name is null or is blank,
+     * @throws IllegalArgumentException if: associate is null, associate name is null or is blank,
      * email is null, blank or doesn't follow regex rules, if workingHoursPerDay is not greater than or exceeds 8
      */
     public void validate(Associate associate) {
@@ -28,7 +32,6 @@ public class AssociateValidator {
                     "Associates name cannot be empty."
             );
         }
-
         //Her bruger vi emailValidatoreren metode validate() til at sende fejlbeskeder hvis email er null, blank & ikke følger vores regex.
         emailValidator.validate(associate.getEmail());
 

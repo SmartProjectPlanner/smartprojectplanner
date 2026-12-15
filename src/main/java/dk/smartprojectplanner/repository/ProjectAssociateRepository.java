@@ -7,13 +7,18 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * Repository handling database access for the associates on projects.
+ * Uses JdbcTemplate to run SQL against the database.
+ */
 @Repository
 public class ProjectAssociateRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Creates the repository
+     * Creates the repository.
+     *
      * @param jdbcTemplate used to run SQL against the database
      */
     public ProjectAssociateRepository(JdbcTemplate jdbcTemplate){
@@ -21,7 +26,8 @@ public class ProjectAssociateRepository {
     }
 
     /**
-     * Used to assign an associate to a project
+     * Used to assign an associate to a project.
+     *
      * @param projectId the project objects id
      * @param associateId the associate objects id
      */
@@ -32,7 +38,8 @@ public class ProjectAssociateRepository {
     }
 
     /**
-     * Used to remove an associate from a project
+     * Used to remove an associate from a project.
+     *
      * @param projectId the project objects id
      * @param associateId the associate objects id
      * @return returns true if one or more rows are updated, else return false
@@ -43,7 +50,8 @@ public class ProjectAssociateRepository {
     }
 
     /**
-     * Checks if an associate is assigned to a project
+     * Checks if an associate is assigned to a project.
+     *
      * @param projectId the project objects id
      * @param associateId the associate objects id
      * @return true if the count is not null and more than 0
@@ -58,7 +66,8 @@ public class ProjectAssociateRepository {
     }
 
     /**
-     * Used to find associates assigned to a specific project
+     * Used to find associates assigned to a specific project.
+     *
      * @param projectId the project objects id
      * @return returns a list of associates from a specific project
      */

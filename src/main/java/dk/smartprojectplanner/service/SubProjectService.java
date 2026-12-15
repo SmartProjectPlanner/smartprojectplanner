@@ -53,7 +53,7 @@ public class SubProjectService {
     }
 
     /**
-     * Finds a subproject and checks that its project belongs to the logged in project manager
+     * Finds a subproject and checks that its project belongs to the logged in project manager.
      *
      * @param subprojectId the id of the subproject
      * @param projectManagerId the id of the logged in project manager
@@ -124,8 +124,9 @@ public class SubProjectService {
     }
 
     /**
-     * Gets the total time estimate for tasks under a subproject
-     * The subproject must belong to a project owned by the logged in project manager
+     * Gets the total time estimate for tasks under a subproject.
+     * The subproject must belong to a project owned by the logged in project manager.
+     *
      * @param subprojectId the id of the subproject
      * @param projectManagerId the id of the logged in project manager
      * @return the subprojects total time estimate in hours

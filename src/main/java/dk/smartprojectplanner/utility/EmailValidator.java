@@ -1,11 +1,15 @@
 package dk.smartprojectplanner.utility;
 
+/**
+ * Validates email addresses entered by the user.
+ */
 public class EmailValidator {
 
     /**
-     * Method to validate email
+     * Validates an email address.
+     *
      * @param email string from user-input
-     * throws exception with errormessage to the user if email is null, blank or if it doesn't match our regex.
+     * @throws IllegalArgumentException with errormessage to the user if email is null, blank or if it doesn't match our regex.
      */
     public void validate(String email){
         if (email == null) {
@@ -17,7 +21,6 @@ public class EmailValidator {
             throw new IllegalArgumentException(
                     "Email cannot be empty. Please enter an email.");
         }
-
 
         //Det er her vi validerer emailens format
         // ^ betyder at regex'en starter (I vores tilfælde i starten af teksten)

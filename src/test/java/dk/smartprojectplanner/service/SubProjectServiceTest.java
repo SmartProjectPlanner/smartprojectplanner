@@ -21,6 +21,12 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for SubProjectService.
+ * The repositories and ProjectService are mocked, while the validator is a spy,
+ * so the real validation rules run in the tests.
+ *
+ */
 @ExtendWith(MockitoExtension.class)
 public class SubProjectServiceTest {
 
@@ -39,6 +45,7 @@ public class SubProjectServiceTest {
     @InjectMocks
     private SubProjectService subProjectService;
 
+    //----testData----
 
     /**
      * Builds a project that runs from 1st to 31st December 2026.
@@ -52,7 +59,6 @@ public class SubProjectServiceTest {
         project.setDeadline(LocalDate.of(2026, 12, 31));
         return project;
     }
-
 
     /**
      * Builds a subproject that passes all validation rules.
@@ -92,11 +98,10 @@ public class SubProjectServiceTest {
         return task;
     }
 
-    //-----createSubProject-----
-
+    //----createSubProject----
 
     /**
-     * A valid subproject is validated and saved
+     * A valid subproject is validated and saved.
      */
     @Test
     void createSubProject_validSubProject_savesSubProject() {
@@ -109,7 +114,7 @@ public class SubProjectServiceTest {
     }
 
     /**
-     * A subproject that starts on the project's start date and ends on its deadline is valid
+     * A subproject that starts on the project's start date and ends on its deadline is valid.
      */
     @Test
     void createSubProject_sameDatesAsProject_savesSubProject() {
@@ -147,7 +152,7 @@ public class SubProjectServiceTest {
 
         assertThatThrownBy(() -> subProjectService.createSubProject(subProject, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Title cannot be higher than 100 characters.");
+                .hasMessage("Title must not be greater than 100 characters.");
         verify(subProjectRepository, never()).save(any());
     }
 
@@ -161,7 +166,7 @@ public class SubProjectServiceTest {
 
         assertThatThrownBy(() -> subProjectService.createSubProject(subProject, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Description cannot be higher than 250 characters.");
+                .hasMessage("Description must not be greater than 250 characters.");
         verify(subProjectRepository, never()).save(any());
     }
 
@@ -238,7 +243,7 @@ public class SubProjectServiceTest {
     }
 
     /**
-     * A project that belongs to another manager is rejected - ProjectService throws, and nothing is saved
+     * A project that belongs to another manager is rejected - ProjectService throws, and nothing is saved.
      */
     @Test
     void createSubProject_projectOfAnotherManager_throws() {
@@ -253,11 +258,12 @@ public class SubProjectServiceTest {
     }
 
     //----getSubProjectById----
+
     /**
-     * An existing subproject is returned when its project belongs to the logged in project manager
+     * An existing subproject is returned when its project belongs to the logged in project manager.
      */
     @Test
-    void getSubprojectById_existingSubproject_retrunsSubproject(){
+    void getSubprojectById_existingSubproject_returnsSubproject(){
         SubProject subproject = new SubProject();
         subproject.setId(7);
         subproject.setProjectId(10);
@@ -278,7 +284,7 @@ public class SubProjectServiceTest {
     }
 
     /**
-     * An unknown subproject is rejected
+     * An unknown subproject is rejected.
      */
     @Test
     void getSubprojectById_unknownSubproject_throws(){
@@ -294,7 +300,7 @@ public class SubProjectServiceTest {
     }
 
     /**
-     * A subproject cant be retrieved when its project belongs to another project manager
+     * A subproject cant be retrieved when its project belongs to another project manager.
      */
     @Test
     void getSubprojectById_otherProjectManager_throws(){
@@ -450,7 +456,7 @@ public class SubProjectServiceTest {
 
     /**
      * Returns the total time estimate when the
-     * subproject belongs to a project owned by the logged in project manager
+     * subproject belongs to a project owned by the logged in project manager.
      */
     @Test
     void getTotalTimeEstimate_ownSubProject_returnsTotal(){
@@ -469,7 +475,7 @@ public class SubProjectServiceTest {
     }
 
     /**
-     * An unknown subproject is rejected before its time estimate is calculated
+     * An unknown subproject is rejected before its time estimate is calculated.
      */
     @Test
     void getTotalTimeEstimate_unknowSubproject_throws(){
@@ -487,7 +493,7 @@ public class SubProjectServiceTest {
 
     /**
      * A project manager cannot get the total time estimate
-     * for a subproject belonging to another managers project
+     * for a subproject belonging to another managers project.
      */
     @Test
     void getTotalTimeEstimate_otherProjectManager_throws(){
