@@ -19,6 +19,8 @@ public class LoginInterceptor implements HandlerInterceptor {
      * @return true if the request may continue, otherwise false
      * @throws Exception if the redirect cannot be performed
      */
+    // //ChatGPT assisted with resolving Qodana nullability warnings by adding
+    //@NonNull to match Spring's method contract
     @Override
     public boolean preHandle( @NonNull HttpServletRequest request,
                               @NonNull HttpServletResponse response,
