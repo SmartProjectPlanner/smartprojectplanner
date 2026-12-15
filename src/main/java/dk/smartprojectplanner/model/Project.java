@@ -23,10 +23,6 @@ public class Project {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
 
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    private LocalDate endDate;
-
-    private String shareToken;
     private double totalTimeEstimate;
     private ProjectStatus status;
     private int progress;
@@ -43,19 +39,17 @@ public class Project {
      * @param description       a short description of the project (max 250 characters) - may be null
      * @param deadline          the target date for completing the project
      * @param startDate         the date the project starts
-     * @param endDate           the actual date the project finished - null until the project is completed
-     * @param shareToken        the unique token used to share the project - null until sharing is set up
+
      */
     public Project(int id, int projectManagerId, String title, String description,
-                   LocalDate deadline, LocalDate startDate, LocalDate endDate, String shareToken) {
+                   LocalDate deadline, LocalDate startDate) {
         this.id = id;
         this.projectManagerId = projectManagerId;
         this.title = title;
         this.description = description;
         this.deadline = deadline;
         this.startDate = startDate;
-        this.endDate = endDate;
-        this.shareToken = shareToken;
+
     }
 
     /**
@@ -87,14 +81,6 @@ public class Project {
 
     public LocalDate getStartDate() {
         return startDate;
-    }
-
-    public LocalDate getEndDate() {
-        return endDate;
-    }
-
-    public String getShareToken() {
-        return shareToken;
     }
 
     public double getTotalTimeEstimate(){
@@ -134,14 +120,6 @@ public class Project {
 
     public void setStartDate(LocalDate startDate) {
         this.startDate = startDate;
-    }
-
-    public void setEndDate(LocalDate endDate) {
-        this.endDate = endDate;
-    }
-
-    public void setShareToken(String shareToken) {
-        this.shareToken = shareToken;
     }
 
     public void setTotalTimeEstimate(double totalTimeEstimate){

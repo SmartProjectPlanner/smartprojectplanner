@@ -2,6 +2,7 @@ package dk.smartprojectplanner.controller;
 
 import dk.smartprojectplanner.model.SubTask;
 import dk.smartprojectplanner.service.SubTaskService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,15 +37,20 @@ public class SubTaskController {
      * @param taskId id of the task, used to redirect to specific task
      * @param subTask used for putting submitted fields into to save a subtask
      * @param redirectAttributes used to display success message across multiple http request
+     * @param session thh session of the logged ind project manager
      * @return redirects to the specific task
      */
     @PostMapping("/projects/{projectId}/tasks/{taskId}")
     public String createSubTask(@PathVariable int projectId,
                                 @PathVariable int taskId,
                                 @ModelAttribute SubTask subTask,
-                                RedirectAttributes redirectAttributes) {
+                                RedirectAttributes redirectAttributes,
+                                HttpSession session) {
+
+        int projectManagerId = (int) session.getAttribute("userId");
+
         try{
-            subTaskService.save(subTask);
+            subTaskService.save(subTask, projectId, projectManagerId);
             redirectAttributes.addFlashAttribute("successMessage", "Subtask has been created. ");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -61,6 +67,7 @@ public class SubTaskController {
      * @param subtaskId id of the subtask, used in service method to get old subtask
      * @param subTask object which contains newly submitted fields
      * @param redirectAttributes used to show message across multiple http requests
+     * @param session thh session of the logged ind project manager
      * @return redirects to specific task
      */
     @PostMapping("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/update")
@@ -68,10 +75,13 @@ public class SubTaskController {
                               @PathVariable int taskId,
                               @PathVariable int subtaskId,
                               @ModelAttribute SubTask subTask,
-                              RedirectAttributes redirectAttributes) {
+                              RedirectAttributes redirectAttributes,
+                              HttpSession session) {
+
+        int projectManagerId = (int) session.getAttribute("userId");
 
         try{
-            subTaskService.editSubTask(subTask, taskId, subtaskId);
+            subTaskService.editSubTask(subTask, projectId, taskId, subtaskId, projectManagerId);
             redirectAttributes.addFlashAttribute("successMessage", "Subtask has been updated. ");
         } catch(IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -80,15 +90,28 @@ public class SubTaskController {
         return "redirect:/projects/" + projectId + "/tasks/" + taskId;
     }
 
+    /**
+     * receives request if user wants to delete subtask. If exception is caught and error message will be shown
+     *
+     * @param projectId id of the project, used to redirect to specific project
+     * @param taskId id of the task, used to redirect to specific task, and in service method to check if task id matches task id of the old subtask
+     * @param subtaskId id of the subtask, used in service method to get old subtask
+     * @param redirectAttributes used to show message across multiple http requests
+     * @param session thh session of the logged ind project manager
+     * @return redirects to specific task
+     */
     @PostMapping("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/delete")
     public String deleteSubTask(@PathVariable int projectId,
                                 @PathVariable int taskId,
                                 @PathVariable int subtaskId,
-                                RedirectAttributes redirectAttributes
+                                RedirectAttributes redirectAttributes,
+                                HttpSession session
                                 ) {
 
+        int projectManagerId = (int) session.getAttribute("userId");
+
         try{
-            subTaskService.deleteSubTask(taskId, subtaskId);
+            subTaskService.deleteSubTask(projectId, taskId, subtaskId, projectManagerId);
             redirectAttributes.addFlashAttribute("successMessage", "Subtask has been deleted. ");
         } catch(IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

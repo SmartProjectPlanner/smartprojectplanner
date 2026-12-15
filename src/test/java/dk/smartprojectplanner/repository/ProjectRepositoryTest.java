@@ -61,8 +61,6 @@ class ProjectRepositoryTest {
         assertThat(saved.getStartDate()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(saved.getDeadline()).isEqualTo(LocalDate.of(2026, 12, 23));
         assertThat(saved.getProjectManagerId()).isEqualTo(1);
-        assertThat(saved.getEndDate()).isNull();
-        assertThat(saved.getShareToken()).isNull();
     }
 
     /**
@@ -89,7 +87,7 @@ class ProjectRepositoryTest {
         assertThat(found.getTitle()).isEqualTo("Mit Projekt");
         assertThat(found.getStartDate()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(found.getProjectManagerId()).isEqualTo(1);
-        assertThat(found.getEndDate()).isNull();
+
     }
 
     /**
@@ -132,8 +130,7 @@ class ProjectRepositoryTest {
      */
     @Test
     void updateProject_existingProject_savedToDatabase() {
-        Project project = new Project(1,33,"Skolavning", "Rigtig seje sko", LocalDate.of(2026,12,29), LocalDate.of(2026, 12, 1),
-                LocalDate.of(2027, 01, 01), "sharetoken");
+        Project project = new Project(1,33,"Skolavning", "Rigtig seje sko", LocalDate.of(2026,12,29), LocalDate.of(2026, 12, 1));
         projectRepository.save(project);
 
         project.setTitle("Lagkagen");

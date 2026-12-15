@@ -81,7 +81,11 @@ public class SubTaskControllerTest {
                 .andExpect(redirectedUrl("/projects/1/tasks/1"));
 
         ArgumentCaptor<SubTask> captor = ArgumentCaptor.forClass(SubTask.class);
-        verify(subTaskService).save(captor.capture());
+        ArgumentCaptor<Integer> projectId = ArgumentCaptor.forClass(int.class);
+        ArgumentCaptor<Integer> projectManagerId = ArgumentCaptor.forClass(int.class);
+        verify(subTaskService).save(captor.capture(), projectId.capture(), projectManagerId.capture());
+        assertEquals(1, projectId.getValue());
+        assertEquals(1, projectManagerId.getValue());
         assertEquals("Stor opgave", captor.getValue().getTitle());
         assertEquals("Beskrivelsen", captor.getValue().getDescription());
         assertEquals(false, captor.getValue().getDone());
@@ -95,7 +99,7 @@ public class SubTaskControllerTest {
      */
     @Test
     void createSubTask_noTitle_exceptionThrownAndRedirected() throws Exception {
-        doThrow(new IllegalArgumentException("Title has to be filled out. ")).when(subTaskService).save(any(SubTask.class));
+        doThrow(new IllegalArgumentException("Title has to be filled out. ")).when(subTaskService).save(any(SubTask.class), any(int.class), any(int.class));
 
         mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}", 1, 1)
                 .sessionAttr("userId", 1)
@@ -106,7 +110,7 @@ public class SubTaskControllerTest {
                 .andExpect(redirectedUrl("/projects/1/tasks/1"))
                 .andExpect(flash().attribute("error", "Title has to be filled out. "));
 
-        verify(subTaskService).save(any(SubTask.class));
+        verify(subTaskService).save(any(SubTask.class), any(int.class), any(int.class));
 
     }
 
@@ -135,11 +139,16 @@ public class SubTaskControllerTest {
                 .andExpect(redirectedUrl("/projects/1/tasks/1"));
 
         ArgumentCaptor<SubTask> captor = ArgumentCaptor.forClass(SubTask.class);
+        ArgumentCaptor<Integer> captorProjectId = ArgumentCaptor.forClass(int.class);
         ArgumentCaptor<Integer> captorTaskId = ArgumentCaptor.forClass(int.class);
         ArgumentCaptor<Integer> captorSubTaskId = ArgumentCaptor.forClass(int.class);
+        ArgumentCaptor<Integer> captorProjectManagerId = ArgumentCaptor.forClass(int.class);
 
-        verify(subTaskService).editSubTask(captor.capture(), captorTaskId.capture(), captorSubTaskId.capture());
+        verify(subTaskService).editSubTask(captor.capture(), captorProjectId.capture(), captorTaskId.capture(),
+                captorSubTaskId.capture(), captorProjectManagerId.capture());
 
+        assertEquals(project.getId(), captorProjectId.getValue());
+        assertEquals(project.getProjectManagerId(), captorProjectManagerId.getValue());
         assertEquals(task.getId(), captorTaskId.getValue());
         assertEquals(subTask.getId(), captorSubTaskId.getValue());
         assertEquals("Ny opgave", captor.getValue().getTitle());
@@ -157,6 +166,8 @@ public class SubTaskControllerTest {
     void editSubTask_taskIdDoesNotMatchTheSubTasksTaskId_redirectAndThrowException() throws Exception {
         doThrow(new IllegalArgumentException("Task id does not match subtask. ")).when(subTaskService).editSubTask(any(SubTask.class),
                 any(int.class),
+                any(int.class),
+                any(int.class),
                 any(int.class));
 
         mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/update", 1, 1, 1)
@@ -168,7 +179,7 @@ public class SubTaskControllerTest {
                 .andExpect(redirectedUrl("/projects/1/tasks/1"))
                 .andExpect(flash().attribute("error", "Task id does not match subtask. "));
 
-        verify(subTaskService).editSubTask(any(SubTask.class), any(int.class), any(int.class));
+        verify(subTaskService).editSubTask(any(SubTask.class), any(int.class), any(int.class), any(int.class), any(int.class));
 
     }
 
@@ -190,7 +201,7 @@ public class SubTaskControllerTest {
                 .andExpect(redirectedUrl("/projects/1/tasks/1"))
                 .andExpect(flash().attribute("successMessage", "Subtask has been deleted. "));
 
-        verify(subTaskService).deleteSubTask(task.getId(), subTask.getId());
+        verify(subTaskService).deleteSubTask(project.getId(), task.getId(), subTask.getId(), project.getProjectManagerId());
 
     }
 
@@ -203,6 +214,8 @@ public class SubTaskControllerTest {
     void deleteSubTask_taskIdDoesNotMatchTheSubTasksTaskId_redirectAndThrowException() throws Exception {
         doThrow(new IllegalArgumentException("Task id does not match subtask. ")).when(subTaskService).deleteSubTask(
                 any(int.class),
+                any(int.class),
+                any(int.class),
                 any(int.class));
 
         mockMvc.perform(post("/projects/{projectId}/tasks/{taskId}/subtask/{subtaskId}/delete", 1, 1, 1)
@@ -212,7 +225,7 @@ public class SubTaskControllerTest {
                 .andExpect(redirectedUrl("/projects/1/tasks/1"))
                 .andExpect(flash().attribute("error", "Task id does not match subtask. "));
 
-        verify(subTaskService).deleteSubTask(any(int.class), any(int.class));
+        verify(subTaskService).deleteSubTask(any(int.class), any(int.class), any(int.class), any(int.class));
 
     }
 
