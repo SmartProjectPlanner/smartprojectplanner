@@ -79,12 +79,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         mockMvc.perform(get("/registerForm"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("sign-up"))
-                .andExpect(model().attributeExists("newAccount"))
-                .andExpect(model().attribute("newAccount", instanceOf(ProjectManager.class)));
+                .andExpect(model().attributeExists("projectManager"))
+                .andExpect(model().attribute("projectManager", instanceOf(ProjectManager.class)));
     }
 
     @Test
-    void register() throws Exception {
+    void register_validAccount_redirectToLogin() throws Exception {
 
         mockMvc.perform(post("/register")
                         .param("name", "simon")

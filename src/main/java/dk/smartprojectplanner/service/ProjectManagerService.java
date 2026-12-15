@@ -2,8 +2,11 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.ProjectManager;
 import dk.smartprojectplanner.repository.ProjectManagerRepository;
+import dk.smartprojectplanner.utility.ProjectManagerValidator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * Handles business logic for registration and authentication projectmanagers
@@ -13,10 +16,14 @@ public class ProjectManagerService {
 
     private final ProjectManagerRepository projectManagerRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ProjectManagerValidator projectManagerValidator;
 
-    public ProjectManagerService(ProjectManagerRepository projectManagerRepository, PasswordEncoder passwordEncoder) {
+    public ProjectManagerService(ProjectManagerRepository projectManagerRepository,
+                                 PasswordEncoder passwordEncoder,
+                                 ProjectManagerValidator projectManagerValidator) {
         this.projectManagerRepository = projectManagerRepository;
         this.passwordEncoder = passwordEncoder;
+        this.projectManagerValidator = projectManagerValidator;
     }
 
     /**
@@ -42,13 +49,17 @@ public class ProjectManagerService {
      * @param projectManager object variable
      * @throws IllegalArgumentException name can not be blank
      * @throws IllegalArgumentException email is invalid
+     * @throws IllegalArgumentException email already exists in database
      */
     private void validateUser(ProjectManager projectManager) {
-        if (projectManager.getName() == null || projectManager.getName().isBlank()) {
-            throw new IllegalArgumentException("Name can not be blank");
+       projectManagerValidator.validate(projectManager);
 
-        } else if (projectManager.getEmail() == null || !projectManager.getEmail().contains("@")) {
-            throw new IllegalArgumentException("Email is invalid");
+        List<String> existingEmails = projectManagerRepository.emailExists();
+
+        for(String existingEmail : existingEmails) {
+            if(projectManager.getEmail().equals(existingEmail)) {
+                throw new IllegalArgumentException("E-mail already exists");
+            }
         }
     }
 

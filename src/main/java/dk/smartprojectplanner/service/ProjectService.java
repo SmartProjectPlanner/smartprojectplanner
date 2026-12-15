@@ -9,6 +9,7 @@ import dk.smartprojectplanner.repository.AssociateRepository;
 import dk.smartprojectplanner.repository.ProjectAssociateRepository;
 import dk.smartprojectplanner.repository.ProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.ProjectValidator;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -29,6 +30,8 @@ public class ProjectService {
 
     private final TaskService taskService;
 
+    private final ProjectValidator projectValidator;
+
 
     /**
      * Creates the service with the repositories needed
@@ -38,18 +41,21 @@ public class ProjectService {
      * @param associateRepository           the repository to find associates
      * @param taskRepository                the repository to calculate tasks time estimates
      * @param taskService                   the service used to find the planning status of tasks
+     * @param projectValidator              the utility class used to validate projects
      */
     public ProjectService(
             ProjectRepository projectRepository,
             ProjectAssociateRepository projectAssociateRepository,
             AssociateRepository associateRepository,
             TaskRepository taskRepository,
-            TaskService taskService) {
+            TaskService taskService,
+            ProjectValidator projectValidator) {
         this.projectRepository = projectRepository;
         this.projectAssociateRepository = projectAssociateRepository;
         this.associateRepository = associateRepository;
         this.taskRepository = taskRepository;
         this.taskService = taskService;
+        this.projectValidator = projectValidator;
     }
 
     /**
@@ -59,7 +65,7 @@ public class ProjectService {
      * @throws IllegalArgumentException if the project has invalid values
      */
     public void createProject(Project project) {
-        validate(project);
+        projectValidator.validate(project);
         projectRepository.save(project);
     }
 
@@ -82,32 +88,6 @@ public class ProjectService {
         return projects;
     }
 
-    /**
-     * Checks the project and throws an IllegalArgumentException with a message
-     * for the user if something is invalid
-     *
-     * @param project the project to check
-     */
-    private void validate(Project project) {
-        if (project.getTitle() == null || project.getTitle().isBlank()) {
-            throw new IllegalArgumentException("Titel skal være udfyldt.");
-        }
-        if (project.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Titlen må højst være 100 tegn.");
-        }
-        if (project.getDescription() != null && project.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Beskrivelsen må højst være 250 tegn.");
-        }
-        if (project.getStartDate() == null) {
-            throw new IllegalArgumentException("Startdato skal være udfyldt.");
-        }
-        if (project.getDeadline() == null) {
-            throw new IllegalArgumentException("Deadline skal være udfyldt.");
-        }
-        if (project.getDeadline().isBefore(project.getStartDate())) {
-            throw new IllegalArgumentException("Deadline kan ikke være før startdatoen.");
-        }
-    }
 
     /**
      * Deletes a project owned by the logged in project manager
@@ -165,7 +145,7 @@ public class ProjectService {
      * @param projectManagerId id of user session
      */
     public void updateProject(Project project, int projectManagerId) {
-        validate(project);
+        projectValidator.validate(project);
         projectRepository.update(project, projectManagerId);
 
     }
