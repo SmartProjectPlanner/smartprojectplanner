@@ -22,10 +22,11 @@
 <main>
     <a th:href="@{/dashboard}">Back to Dashboard</a>
 
+    <div class="project-overview">
     <h1 th:text="${project.title}">Project Title</h1>
 
     <p th:text="${project.description}">Project Description</p>
-
+    <div class="project-information">
     <p>
         Start:
         <span th:text="${project.startDate}">2026-12-01</span>
@@ -46,6 +47,7 @@
         End date:
         <span th:text="${project.endDate}">2026-12-31</span>
     </p>
+    </div>
 
 
     <a th:href="@{/editForm/{id}(id=${project.id})}">
@@ -58,12 +60,16 @@
 
         <button type="submit">Delete Project</button>
     </form>
+    </div>
 
 
     <p th:if="${error}" th:text="${error}" class="error"></p>
     <p th:if="${successMessage}" th:text="${successMessage}"></p>
 
-    <h2>Subprojects</h2>
+    <details>
+        <summary>Subprojects</summary>
+
+        <div class="section-content">
 
     <button type="button" class="button"
             onclick="document.getElementById('create-subproject-dialog').showModal()">Create Subproject</button>
@@ -145,8 +151,12 @@
             </article>
         </th:block>
     </section>
+        </div>
+    </details>
 
-    <h2>Tasks</h2>
+    <details>
+        <summary>Tasks</summary>
+        <div class="section-content">
 
     <button type="button" class="button"
             onclick="document.getElementById('create-task-dialog').showModal()">Create Task</button>
@@ -324,11 +334,12 @@
         </tr>
         </tbody>
     </table>
+        </div>
+    </details>
 
-</main>
-
-<section>
-    <h2>Associates</h2>
+<details>
+    <summary>Associates</summary>
+    <div class="section-content project-associates">
 
     <button type="button"
             onclick="document.getElementById('assignDialog').showModal()">
@@ -350,7 +361,9 @@
             </form>
         </li>
     </ul>
-</section>
+    </div>
+</details>
+</main>
 
 <dialog id="assignDialog">
     <h2>Assign Associate</h2>
