@@ -5,6 +5,7 @@ import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import dk.smartprojectplanner.repository.SubProjectRepository;
 import dk.smartprojectplanner.repository.TaskRepository;
+import dk.smartprojectplanner.utility.SubProjectValidator;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,6 +19,7 @@ public class SubProjectService {
     private final SubProjectRepository subProjectRepository;
     private final ProjectService projectService;
     private final TaskRepository taskRepository;
+    private final SubProjectValidator subProjectValidator;
 
 
     /**
@@ -28,12 +30,14 @@ public class SubProjectService {
      * @param subProjectRepository  the repository for subprojects
      * @param projectService        the service used to find a project owned by the manager
      * @param taskRepository the repository to find tasks and calculate time estimates
+     * @param subProjectValidator the utility class to validate a subproject
      */
     public SubProjectService(SubProjectRepository subProjectRepository, ProjectService projectService,
-                             TaskRepository taskRepository) {
+                             TaskRepository taskRepository, SubProjectValidator subProjectValidator) {
         this.subProjectRepository = subProjectRepository;
         this.projectService = projectService;
         this.taskRepository = taskRepository;
+        this.subProjectValidator = subProjectValidator;
     }
 
     /**
@@ -140,38 +144,18 @@ public class SubProjectService {
 
     /**
      * Checks all rules for a subproject before it is saved.
+     * The fields are checked with SubProjectValidator, then the project is found to check that it is owned
+     * by the manager, and the dates of the subproject are checked against the dates of the project.
      *
      * @param subProject        the subproject to validate
      * @param projectManagerId  the id of the project manager
      * @throws IllegalArgumentException with the first rule that is broken
      */
     private void validate(SubProject subProject, int projectManagerId) {
-        if (subProject.getTitle() == null || subProject.getTitle().isBlank()) {
-            throw new IllegalArgumentException("Title must be filled out.");
-        }
-        if (subProject.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Title cannot be higher than 100 characters.");
-        }
-        if (subProject.getDescription() != null && subProject.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Description cannot be higher than 250 characters.");
-        }
-        if (subProject.getStartDate() == null) {
-            throw new IllegalArgumentException("Start date must be filled out.");
-        }
-        if (subProject.getEndDate() == null) {
-            throw new IllegalArgumentException("End date must be filled out.");
-        }
-        if (subProject.getEndDate().isBefore(subProject.getStartDate())) {
-            throw new IllegalArgumentException("End date cannot be before the subprojects start date.");
-        }
+        subProjectValidator.validate(subProject);
 
         Project project = projectService.getProjectById(subProject.getProjectId(), projectManagerId);
 
-        if (subProject.getStartDate().isBefore(project.getStartDate())) {
-            throw new IllegalArgumentException("Start date cannot be before the projects start date.");
-        }
-        if (subProject.getEndDate().isAfter(project.getDeadline())) {
-            throw new IllegalArgumentException("End date cannot be after the projects deadline.");
-        }
+        subProjectValidator.validateProjectDates(subProject, project);
     }
 }

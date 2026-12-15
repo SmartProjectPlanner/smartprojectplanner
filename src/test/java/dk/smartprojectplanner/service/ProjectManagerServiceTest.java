@@ -2,6 +2,7 @@ package dk.smartprojectplanner.service;
 
 import dk.smartprojectplanner.model.ProjectManager;
 import dk.smartprojectplanner.repository.ProjectManagerRepository;
+import dk.smartprojectplanner.utility.ProjectManagerValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,13 +34,16 @@ class ProjectManagerServiceTest{
 
     private ProjectManagerService projectManagerService;
 
+    @Spy
+    private ProjectManagerValidator projectManagerValidator;
+
     @InjectMocks
     ProjectManagerService service;
 
     @BeforeEach
     void setUp(){
         projectManagerService =
-                new ProjectManagerService(projectManagerRepository, passwordEncoder);
+                new ProjectManagerService(projectManagerRepository, passwordEncoder, projectManagerValidator);
 
         passwordEncoder = new BCryptPasswordEncoder();
     }
