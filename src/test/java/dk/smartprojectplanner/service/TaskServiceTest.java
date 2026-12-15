@@ -51,7 +51,7 @@ class TaskServiceTest {
     private ProjectAssociateRepository projectAssociateRepository;
 
     @Spy
-    private TaskValidator taskValidator;
+    private TaskValidator taskValidator = new TaskValidator(new WorkingDays());
 
     @InjectMocks
     private TaskService taskService;
@@ -237,14 +237,16 @@ class TaskServiceTest {
      */
     @Test
     void createTask_startOnSubProjectBoundaries_savesTask() {
+        SubProject subProject = subProject();
+        subProject.setEndDate(LocalDate.of(2026,12,18));
         Task first = validTask();
         first.setSubprojectId(7);
         first.setStartDate(LocalDate.of(2026, 12, 10));
         Task last = validTask();
         last.setSubprojectId(7);
-        last.setStartDate(LocalDate.of(2026, 12, 20));
+        last.setStartDate(LocalDate.of(2026, 12, 18));
         when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
-        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject));
 
         taskService.createTask(first, 1);
         taskService.createTask(last, 1);

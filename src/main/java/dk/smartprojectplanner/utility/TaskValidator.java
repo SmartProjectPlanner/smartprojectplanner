@@ -8,6 +8,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class TaskValidator {
 
+    private final WorkingDays workingDays;
+
+    public TaskValidator(WorkingDays workingDays){
+        this.workingDays = workingDays;
+    }
+
     /**
      * Checks the fields of a task before it is saved.
      *
@@ -28,7 +34,7 @@ public class TaskValidator {
             throw new IllegalArgumentException("Time estimate must be greater than 0.");
         }
         if (task.getTimeEstimate() > 99999.99) {
-            throw new IllegalArgumentException("Time estimate cannot be higher than 99999.99 timer.");
+            throw new IllegalArgumentException("Time estimate cannot be higher than 99999.99 hours.");
         }
         if (task.getStartDate() == null) {
             throw new IllegalArgumentException("Start date must be filled out.");
@@ -49,6 +55,9 @@ public class TaskValidator {
         if (task.getStartDate().isAfter(project.getDeadline())) {
             throw new IllegalArgumentException("Start date cannot be after the projects deadline.");
         }
+        if(task.getSubprojectId() == null && workingDays.countDaysBetween(task.getStartDate(), project.getDeadline()) <= 0){
+            throw new IllegalArgumentException("The period must contain at least one working day.");
+        }
     }
 
     /**
@@ -67,6 +76,9 @@ public class TaskValidator {
                 || task.getStartDate().isAfter(subProject.getEndDate())) {
             throw new IllegalArgumentException(
                     "Start date must be within the subprojects start and end date.");
+        }
+        if(workingDays.countDaysBetween(task.getStartDate(), subProject.getEndDate()) <= 0){
+            throw new IllegalArgumentException("The period must contain at least one working day.");
         }
     }
 
