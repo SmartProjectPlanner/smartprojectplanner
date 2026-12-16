@@ -131,6 +131,24 @@ class AssociateServiceTest {
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
+     * Typical valid value (Allowed).
+     */
+   @Test
+    void createAssociate_Saves_WhenWorkingHoursAreRightAbove_0HoursPerDay(){
+
+        //Creates associate object and sets workingHoursPerDay = 0.5
+        Associate associate = validAssociate();
+        associate.setWorkingHoursPerDay(5);
+
+        //Calls service method createAssociate to our associate object
+        associateService.createAssociate(associate);
+
+        //Verify's that repository's method save(associate) is called correctly
+        verify(associateRepository).save(associate);
+    }
+
+    /**
+     * Boundary Value testing for associates WorkingHoursPerDay field.
      * Upper Boundary (Allowed).
      */
     @Test
