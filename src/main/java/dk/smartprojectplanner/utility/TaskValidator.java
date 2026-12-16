@@ -5,8 +5,24 @@ import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import org.springframework.stereotype.Component;
 
+/**
+ * Validates task data before it is saves, including that the task fits within
+ * the dates of its project or subproject.
+ * Uses WorkingDays to check that the period contains at least one working day.
+ */
 @Component
 public class TaskValidator {
+
+    private final WorkingDays workingDays;
+
+    /**
+     * Creates the validator.
+     *
+     * @param workingDays   the utility used to count working days between two dates
+     */
+    public TaskValidator(WorkingDays workingDays){
+        this.workingDays = workingDays;
+    }
 
     /**
      * Checks the fields of a task before it is saved.
@@ -19,16 +35,16 @@ public class TaskValidator {
             throw new IllegalArgumentException("Title must be filled out.");
         }
         if (task.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Title cannot be longer than 100 characters.");
+            throw new IllegalArgumentException("Title must not be greater than 100 characters.");
         }
         if (task.getDescription() != null && task.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Description cannot be longer than 250 characters.");
+            throw new IllegalArgumentException("Description must not be greater than 250 characters.");
         }
         if (task.getTimeEstimate() <= 0) {
             throw new IllegalArgumentException("Time estimate must be greater than 0.");
         }
         if (task.getTimeEstimate() > 99999.99) {
-            throw new IllegalArgumentException("Time estimate cannot be higher than 99999.99 timer.");
+            throw new IllegalArgumentException("Time estimate most not be higher than 99999.99 hours.");
         }
         if (task.getStartDate() == null) {
             throw new IllegalArgumentException("Start date must be filled out.");
@@ -49,6 +65,9 @@ public class TaskValidator {
         if (task.getStartDate().isAfter(project.getDeadline())) {
             throw new IllegalArgumentException("Start date cannot be after the projects deadline.");
         }
+        if(task.getSubprojectId() == null && workingDays.countDaysBetween(task.getStartDate(), project.getDeadline()) <= 0){
+            throw new IllegalArgumentException("The period must contain at least one working day.");
+        }
     }
 
     /**
@@ -67,6 +86,9 @@ public class TaskValidator {
                 || task.getStartDate().isAfter(subProject.getEndDate())) {
             throw new IllegalArgumentException(
                     "Start date must be within the subprojects start and end date.");
+        }
+        if(workingDays.countDaysBetween(task.getStartDate(), subProject.getEndDate()) <= 0){
+            throw new IllegalArgumentException("The period must contain at least one working day.");
         }
     }
 

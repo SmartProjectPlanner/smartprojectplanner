@@ -10,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+/**
+ * Tests for HomeController.
+ */
 @WebMvcTest(HomeController.class)
 class HomeControllerTest {
 
@@ -17,8 +20,12 @@ class HomeControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    //Testen benytter showHomePage() controlleren og tjekker at vi får en HTTP status OK
-    // og at vi viewer HTML filen "index" når der sendes en getRequest til endpointet ("/").
+    /**
+     * Verifies that a GET request to "/" returns HTTP status 200 (OK)
+     * and shows the "index" view.
+     *
+     * @throws Exception    if the request cannot be performed
+     */
     @Test
     void showHomePage() throws Exception {
         mockMvc.perform(get("/"))

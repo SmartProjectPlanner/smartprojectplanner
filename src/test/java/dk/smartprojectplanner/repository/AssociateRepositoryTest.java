@@ -14,6 +14,11 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
+/**
+ * Integration tests for AssociateRepository.
+ * The tests run against the test database, which is reset by h2init.sql before each test.
+ * Each test is rolled back afterwards because of Transactional.
+ */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -23,6 +28,12 @@ class AssociateRepositoryTest {
     @Autowired
     private AssociateRepository associateRepository;
 
+    //----testData----
+    /**
+     * Creates a new associate to use as test data.
+     *
+     * @return  an associate with the name "Tester Hans" and 7.5 working hours per day
+     */
     private Associate newAssociate(){
         Associate associate = new Associate();
         associate.setName("Tester Hans");
@@ -30,6 +41,12 @@ class AssociateRepositoryTest {
         associate.setWorkingHoursPerDay(7.5);
         return associate;
     }
+
+    /**
+     * Creates a second new associate to use as test data.
+     *
+     * @return  an associate with the name "Hansi Testmann" and 5.0 working hours per day
+     */
     private Associate newAssociate2(){
         Associate associate = new Associate();
         associate.setName("Hansi Testmann");
@@ -38,6 +55,12 @@ class AssociateRepositoryTest {
         return associate;
     }
 
+    //----savedAssociate----
+
+    /**
+     * Verifies that two saved associates can be found again by id,
+     * with all fields saved correctly.
+     */
     @Test
     void savedAssociateOneAndTwoCanBeFoundAgainById() {
         associateRepository.save(newAssociate());
@@ -59,7 +82,10 @@ class AssociateRepositoryTest {
         assertThat(found2.get().getWorkingHoursPerDay()).isEqualTo(5.0);
     }
 
-
+    /**
+     * Verifies that two saved associates can be found again by email,
+     * with all fields saved correctly.
+     */
     @Test
     void savedAssociateOneAndTwoCanBeFoundAgainByEmail() {
         associateRepository.save(newAssociate());
@@ -82,6 +108,9 @@ class AssociateRepositoryTest {
         assertThat(found2.get().getWorkingHoursPerDay()).isEqualTo(5.0);
     }
 
+    /**
+     * Verifies that all saved associates are returned when finding all associates.
+     */
     @Test
     void savedAssociatesCanAllBeFoundInAList() {
         associateRepository.save(newAssociate());
@@ -96,14 +125,19 @@ class AssociateRepositoryTest {
         );
     }
 
+    //----updateAssociate----
 
+    /**
+     * Verifies that updating an associate changes the name, email and working hours
+     * when the associate is looked up again.
+     */
     @Test
     void updateAssociateIsActuallyUpdatedWhenLookedUpAgain() {
         associateRepository.save(newAssociate());
 
         Associate saved = associateRepository.findByEmail("Testerhans@spp.dk").get();
 
-        saved.setName("Ny Hans");
+        saved.setName("New Hans");
         saved.setEmail("Nyhans@spp.dk");
         saved.setWorkingHoursPerDay(6.0);
 
@@ -112,11 +146,17 @@ class AssociateRepositoryTest {
         Optional<Associate> found = associateRepository.findById(saved.getId());
 
         assertThat(found).isNotEmpty();
-        assertThat(found.get().getName()).isEqualTo("Ny Hans");
+        assertThat(found.get().getName()).isEqualTo("New Hans");
         assertThat(found.get().getEmail()).isEqualTo("Nyhans@spp.dk");
         assertThat(found.get().getWorkingHoursPerDay()).isEqualTo(6.0);
     }
 
+    //----deleteAssociate----
+
+    /**
+     * Verifies that deleting an associate removes only that associate
+     * and leaves the other associate in the database.
+     */
     @Test
     void deleteAssociateActuallyDeletesTheCorrectAssociate() {
         associateRepository.save(newAssociate());

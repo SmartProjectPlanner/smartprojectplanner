@@ -22,6 +22,11 @@ import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for ProjectManagerService.
+ * The repository is mocked, while the validator and the password encoder are real objects
+ * wrapped in spies, so the real validation and BCrypt hashing run in the tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class ProjectManagerServiceTest{
 
@@ -32,14 +37,15 @@ class ProjectManagerServiceTest{
     @Mock
     private ProjectManagerRepository projectManagerRepository;
 
-    private ProjectManagerService projectManagerService;
-
     @Spy
     private ProjectManagerValidator projectManagerValidator;
 
     @InjectMocks
-    ProjectManagerService service;
+    private ProjectManagerService projectManagerService;
 
+    /**
+     * Creates the service with the mocked repository and the spies before each test.
+     */
     @BeforeEach
     void setUp(){
         projectManagerService =
@@ -48,6 +54,12 @@ class ProjectManagerServiceTest{
         passwordEncoder = new BCryptPasswordEncoder();
     }
 
+    //----loginReturns----
+
+    /**
+     * Verifies that login returns the project manager, when the email exists
+     * and the password matches the stored hash.
+     */
     @Test
     void loginReturnsProjectManagerWhenCredentialsAreCorrect() {
         String email = "villa@denseje.dk";
@@ -68,6 +80,12 @@ class ProjectManagerServiceTest{
         assertSame(expectedProjectManager, actualProjectManager);
     }
 
+    //----loginThrows----
+
+    /**
+     * Verifies that login throws an exception with a generic error message
+     * when the email exists but the password is incorrect.
+     */
     @Test
     void loginThrowsExceptionsWhenPasswordIsIncorrect(){
         String email = "villa@denseje.dk";
@@ -94,6 +112,10 @@ class ProjectManagerServiceTest{
         );
     }
 
+    /**
+     * Verifies that login throws an exception with the same generic error message
+     * when no project manager exists with the given email.
+     */
     @Test
     void loginThrowsExceptionWhenEmailIsUnkown(){
         String email = "villa@denmindreseje.dk";
@@ -112,12 +134,18 @@ class ProjectManagerServiceTest{
         );
     }
 
+    //----savesRegisteredUser----
+
+    /**
+     * Verifies that registering saves the project manager together with a hashed password,
+     * and that the hash matches the original password.
+     */
     @Test
     void savesRegisteredUserAndHashedPassword() {
 
         ProjectManager newProjectManager = new ProjectManager(1, "Carl", "carl@gmail.com", "321");
 
-        service.register(newProjectManager);
+        projectManagerService.register(newProjectManager);
 
         ArgumentCaptor<ProjectManager> captor = forClass(ProjectManager.class);
         var hashCaptor = forClass(String.class);
@@ -130,37 +158,44 @@ class ProjectManagerServiceTest{
 
     }
 
+    //----register----
+
+    /**
+     * Verifies that registering a project manager with a blank name throws an exception.
+     */
     @Test
     void registerNameIsBlank() {
 
         ProjectManager newProjectManager = new ProjectManager(1, "", "samuel@gmail.com", "code");
 
-        assertThatThrownBy(() -> service.register(newProjectManager))
+        assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Name can not be blank");
     }
 
+    /**
+     * Verifies that registering a project manager with an email without "@" throws an exception.
+     */
     @Test
     void registerEmailWrongFormat() {
 
         ProjectManager newProjectManager = new ProjectManager(1, "simon", "simongmail.com", "denBedsteIverden");
 
-        assertThatThrownBy(() -> service.register(newProjectManager))
+        assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email is invalid");
     }
 
+    /**
+     * Verifies that registering a project manager with a blank email throws exception.
+     */
     @Test
     void registerEmailIsBlack() {
 
         ProjectManager newProjectManager = new ProjectManager(1, "lauge", "", "kode");
 
-        assertThatThrownBy(() -> service.register(newProjectManager))
+        assertThatThrownBy(() -> projectManagerService.register(newProjectManager))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email is invalid");
-
     }
-
 }
-
-

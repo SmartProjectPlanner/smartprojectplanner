@@ -21,15 +21,10 @@ import java.util.List;
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
-
     private final ProjectAssociateRepository projectAssociateRepository;
-
     private final AssociateRepository associateRepository;
-
     private final TaskRepository taskRepository;
-
     private final TaskService taskService;
-
     private final ProjectValidator projectValidator;
 
 
@@ -71,7 +66,7 @@ public class ProjectService {
 
     /**
      * Finds all projects owned by the given project manager.
-     * Each project is given its calculated total time estimate
+     * Each project is given its calculated total time estimate.
      *
      * @param projectManagerId  the id of the project manager
      * @return                  the projects of that manager with their total time estimate or an empty list if there are none
@@ -88,9 +83,9 @@ public class ProjectService {
         return projects;
     }
 
-
     /**
-     * Deletes a project owned by the logged in project manager
+     * Deletes a project owned by the logged in project manager.
+     *
      * @param projectId the id of the project to delete
      * @param projectManagerId the id of the project manager who owns the project
      */
@@ -98,12 +93,12 @@ public class ProjectService {
         int deletedRows = projectRepository.delete(projectId, projectManagerId);
 
         if (deletedRows == 0){
-            throw new IllegalArgumentException("Projektet blev ikke fundet.");
+            throw new IllegalArgumentException("The project was not found.");
         }
     }
 
     /**
-     * Finds a project owned by the logged in project manager
+     * Finds a project owned by the logged in project manager.
      *
      * @param projectId the id of the project
      * @param projectManagerId the id of the project manager who owns the project
@@ -119,17 +114,16 @@ public class ProjectService {
             throw new IllegalArgumentException("You do not have access to the project.");
         }
         return project;
-
-        }
+    }
 
     /**
-     * Gets the total time estimate for all tasks under a project
-     * The project must belong to the logged in project manager
+     * Gets the total time estimate for all tasks under a project.
+     * The project must belong to the logged in project manager.
      *
      * @param projectId the id of the project
      * @param projectManagerId the id of the logged in project manager
      * @return the projects total time estimate in hours
-     * @throws IllegalArgumentException if the project doesnt exist or belongs to another project manager
+     * @throws IllegalArgumentException if the project does not exist or belongs to another project manager
      */
         public double getTotalTimeEstimate(int projectId, int projectManagerId){
         getProjectById(projectId, projectManagerId);
@@ -138,8 +132,8 @@ public class ProjectService {
         }
 
     /**
-     * uses validate method to check if user info is okay, then throws exception if project manager id from session does not matche
-     * the projects project manager id. Then call repository update method
+     * uses validate method to check if user info is okay, then throws exception if project manager id from session does not match
+     * the projects project manager id. Then call repository update method.
      *
      * @param project the objects which contains info about newly created project
      * @param projectManagerId id of user session
@@ -152,6 +146,7 @@ public class ProjectService {
 
     /**
      * Adds associate to a project if they are not already assigned to it.
+     *
      * @param projectId         project objects id
      * @param associateId       associate objects id
      * @param projectManagerId  projectManager objects id
@@ -168,9 +163,9 @@ public class ProjectService {
         projectAssociateRepository.assign(projectId,associateId);
     }
 
-
     /**
      * Removes an associate from a project if they are assigned to it.
+     *
      * @param projectId         project objects id
      * @param associateId       associate objects id
      * @param projectManagerId  projectManager objects id
@@ -186,7 +181,8 @@ public class ProjectService {
     }
 
     /**
-     * Gets all associates assigned to a specific project
+     * Gets all associates assigned to a specific project.
+     *
      * @param projectId         project objects id
      * @param projectManagerId  projectManager objects id
      * @return returns a list of associates that is assigned to a given project
@@ -206,7 +202,7 @@ public class ProjectService {
 
     /**
      * Calculates the status of a project from its tasks. A delayed task outweighs
-     * an unplanned one, so a known delay is never hidden
+     * an unplanned one, so a known delay is never hidden.
      *
      * @param projectId         the id of the project
      * @param projectManagerId  the id of the project manager who own the project
@@ -229,7 +225,6 @@ public class ProjectService {
                 }
             }
         }
-
         if (unplanned) {
             return ProjectStatus.NOT_PLANNED;
         }

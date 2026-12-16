@@ -18,7 +18,8 @@ public class TaskAssignmentRepository {
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Creates the repository with access to the database through JdbcTemplate
+     * Creates the repository with access to the database through JdbcTemplate.
+     *
      * @param jdbcTemplate handles SQL-queries
      */
     public TaskAssignmentRepository(JdbcTemplate jdbcTemplate) {
@@ -27,6 +28,7 @@ public class TaskAssignmentRepository {
 
     /**
      * Assigns an associate to a task with a number of planned hours per day.
+     *
      * @param taskId id of the task
      * @param associateId id of the associate
      * @param plannedHoursPerDay hours per day the associate is planned to work on the task
@@ -41,6 +43,7 @@ public class TaskAssignmentRepository {
 
     /**
      * Removes an associate from a task.
+     *
      * @param taskId id of the task
      * @param associateId id of the associate
      * @return true if an assignment was removed, false if the associate was not assigned to the task
@@ -52,6 +55,7 @@ public class TaskAssignmentRepository {
 
     /**
      * Checks if an associate is assigned to a task.
+     *
      * @param taskId id of the task
      * @param associateId id of the associate
      * @return true if the associate is assigned to the task
@@ -67,6 +71,7 @@ public class TaskAssignmentRepository {
 
     /**
      * Finds the associates assigned to a task.
+     *
      * @param taskId id of the task
      * @return a list of the associates, empty if no one is assigned
      */
@@ -85,6 +90,7 @@ public class TaskAssignmentRepository {
     /**
      * Finds the assignments of a task, each with the associate and the planned hours per day.
      * The rows are mapped by hand, because TaskAssignment contains an Associate object.
+     *
      * @param taskId id of the task
      * @return a list of assignments, empty if no one is assigned
      */
@@ -111,6 +117,7 @@ public class TaskAssignmentRepository {
 
     /**
      * Changes the planned hours per day for an associate on a task.
+     *
      * @param taskId id of the task
      * @param associateId id of the associate
      * @param plannedHoursPerDay the new number of planned hours per day
@@ -128,6 +135,7 @@ public class TaskAssignmentRepository {
 
     /**
      * Finds the tasks an associate is assigned to that are not done yet.
+     *
      * @param associateId id of the associate
      * @return a list of tasks, empty if the associate has no unfinished tasks
      */
@@ -142,26 +150,6 @@ public class TaskAssignmentRepository {
                 """;
 
         return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Task.class), associateId);
-    }
-
-    /**
-     * Finds the planned hours per day for an associate on a task.
-     * @param taskId id of the task
-     * @param associateId id of the associate
-     * @return the planned hours per day, or 0 if the associate is not assigned to the task
-     */
-    public double findPlannedHoursPerDay(int taskId, int associateId) {
-        String sql = """
-                SELECT planned_hours_per_day
-                FROM task_assignment
-                WHERE task_id = ? AND associate_id = ?
-                """;
-
-        List<Double> hours = jdbcTemplate.queryForList(sql, Double.class, taskId, associateId);
-        if (hours.isEmpty()) {
-            return 0;
-        }
-        return hours.get(0);
     }
 
     /**

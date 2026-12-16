@@ -20,6 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
+/**
+ * Integration tests for ProjectAssociateRepository.
+ * The tests run against the test database, which is reset by h2init.sql before each test.
+ * Each test is rolled back afterwards because of Transactional.
+ */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -35,8 +40,17 @@ class ProjectAssociateRepositoryTest {
     @Autowired
     private AssociateRepository associateRepository;
 
+    //----testData----
 
-
+    /**
+     * Saves an associate with 8 working hours per day and finds it again,
+     * so the returned associate has its generated id.
+     *
+     * @param name  the name of the associate
+     * @param email the email of the associate, used to find the saved associate
+     * @return      the saved associate, including its id
+     * @throws IllegalArgumentException if the associate cannot be found after saving
+     */
     private Associate saveAssociate(String name, String email){
         Associate associate = new Associate();
         associate.setName(name);
@@ -54,6 +68,14 @@ class ProjectAssociateRepositoryTest {
         return found.get();
     }
 
+    /**
+     * Saves a project owned by the project manager with id 1 and finds it again,
+     * so the returned project has its generated id.
+     *
+     * @param title the title of the project, used to find the saved project
+     * @return      the saved project, including its id
+     * @throws IllegalArgumentException if the project cannot be found after saving
+     */
     private Project saveProject(String title){
         Project project = new Project();
         project.setProjectManagerId(1);
@@ -72,8 +94,10 @@ class ProjectAssociateRepositoryTest {
         throw new IllegalArgumentException("The project " + title + " was not found.");
     }
 
+    //----assignedAssociate----
+
     /**
-     * Tests that assigned associate can be found again using the findAssociateByProjectId method
+     * Tests that assigned associate can be found again using the findAssociateByProjectId method.
      */
     @Test
     void assignedAssociate_CanBeFoundAgain() {
@@ -92,10 +116,11 @@ class ProjectAssociateRepositoryTest {
         assertThat(emails).containsExactly("TT@spp.dk");
     }
 
+    //-----unassign----
+
     /**
      * Tests that unassign actually removes an associate from the project.
      */
-
     @Test
     void unassign_RemovesAssociateFromProject() {
         Associate associate = saveAssociate("Tester Torsten", "TT@spp.dk");
@@ -109,7 +134,7 @@ class ProjectAssociateRepositoryTest {
     }
 
     /**
-     * Tests that unassign returns false when an associate is not assigned to the project
+     * Tests that unassign returns false when an associate is not assigned to the project.
      */
     @Test
     void unassign_AssociateNotOnProject_ReturnsFalse() {
@@ -119,9 +144,11 @@ class ProjectAssociateRepositoryTest {
         assertThat(projectAssociateRepository.unassign(project.getId(), associate.getId())).isFalse();
     }
 
+    //----isAssigned----
+
     /**
      * Tester at isAssigned returns false before we assign an associate
-     * and true after associate is assigned
+     * and true after associate is assigned.
      */
     @Test
     void isAssigned_ReturnsFalseBeforeAssign_AndTrueAfterAssign() {
@@ -137,7 +164,7 @@ class ProjectAssociateRepositoryTest {
 
     /**
      * Tests that isAssigned returns false when an associate
-     * is on another project than the one we check
+     * is on another project than the one we check.
      */
     @Test
     void isAssigned_AssociateOnOtherProject_ReturnsFalse() {
@@ -148,6 +175,8 @@ class ProjectAssociateRepositoryTest {
 
         assertThat(projectAssociateRepository.isAssigned(otherProject.getId(), associate.getId())).isFalse();
     }
+
+    //----deleteProject----
 
     /**
      * Tests that the delete method in projectRepository
@@ -165,6 +194,8 @@ class ProjectAssociateRepositoryTest {
         assertThat(projectAssociateRepository.isAssigned(project.getId(), associate.getId())).isFalse();
         assertThat(associateRepository.findById(associate.getId()).isPresent());
     }
+
+    //----deleteAssociate----
 
     /**
      * Tests that the delete method in associateRepository

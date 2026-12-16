@@ -24,7 +24,7 @@ public class TaskController {
     private final SubTaskService subTaskService;
 
     /**
-     * Creates the controller
+     * Creates the controller.
      *
      * @param taskService   the service used to create, update and delete tasks
      */
@@ -231,7 +231,7 @@ public class TaskController {
 
 
     /**
-     * Shows a task with its information
+     * Shows a task with its information.
      *
      * @param projectId the id of the project, used for finding a specific task and redirecting
      * @param taskId the id of the task, used to find a specific task
@@ -257,8 +257,5 @@ public class TaskController {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/projects/" + projectId;
         }
-
     }
-
-
 }

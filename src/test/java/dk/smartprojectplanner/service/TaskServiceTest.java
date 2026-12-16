@@ -51,11 +51,12 @@ class TaskServiceTest {
     private ProjectAssociateRepository projectAssociateRepository;
 
     @Spy
-    private TaskValidator taskValidator;
+    private TaskValidator taskValidator = new TaskValidator(new WorkingDays());
 
     @InjectMocks
     private TaskService taskService;
 
+    //----testData----
 
     /**
      * Builds a project that starts on the 1st December 2026.
@@ -98,6 +99,52 @@ class TaskServiceTest {
         subProject.setStartDate(LocalDate.of(2026, 12, 10));
         subProject.setEndDate(LocalDate.of(2026, 12, 20));
         return subProject;
+    }
+
+    /**
+     * Creates a task with id 20 in project 1 and sets start date.
+     *
+     * @return a task in project 1
+     */
+    private Task task() {
+        Task task = new Task();
+        task.setId(20);
+        task.setProjectId(1);
+        task.setTitle("My Task");
+        task.setTimeEstimate(8);
+        task.setStartDate(LocalDate.of(2026, 12, 15));
+        return task;
+    }
+
+    /**
+     * Creates another task in project 1.
+     *
+     * @param id the id of the task
+     * @param startDate the start date of the task
+     * @return a task in project 1
+     */
+    private Task otherTask(int id, LocalDate startDate) {
+        Task task = new Task();
+        task.setId(id);
+        task.setProjectId(1);
+        task.setTitle("Other Task");
+        task.setTimeEstimate(8);
+        task.setStartDate(startDate);
+        return task;
+    }
+
+    /**
+     * Creates an associate with id 5 who works 8 hours per day.
+     *
+     * @return an associate
+     */
+    private Associate associate() {
+        Associate associate = new Associate();
+        associate.setId(5);
+        associate.setName("Tester Torsten");
+        associate.setEmail("TT@spp.dk");
+        associate.setWorkingHoursPerDay(8.0);
+        return associate;
     }
 
     //----createTask----
@@ -237,14 +284,16 @@ class TaskServiceTest {
      */
     @Test
     void createTask_startOnSubProjectBoundaries_savesTask() {
+        SubProject subProject = subProject();
+        subProject.setEndDate(LocalDate.of(2026,12,18));
         Task first = validTask();
         first.setSubprojectId(7);
         first.setStartDate(LocalDate.of(2026, 12, 10));
         Task last = validTask();
         last.setSubprojectId(7);
-        last.setStartDate(LocalDate.of(2026, 12, 20));
+        last.setStartDate(LocalDate.of(2026, 12, 18));
         when(projectRepository.findById(1)).thenReturn(Optional.of(project()));
-        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject()));
+        when(subprojectRepository.findById(7)).thenReturn(Optional.of(subProject));
 
         taskService.createTask(first, 1);
         taskService.createTask(last, 1);
@@ -323,7 +372,6 @@ class TaskServiceTest {
 
     //----updateTask----
 
-
     /**
      * An existing task with valid values is updated.
      */
@@ -397,7 +445,6 @@ class TaskServiceTest {
 
     //----deleteTask----
 
-
     /**
      * An existing task is deleted.
      */
@@ -414,7 +461,7 @@ class TaskServiceTest {
     }
 
     /**
-     * Deleting a task that does not exist is rejected, because no task has that id
+     * Deleting a task that does not exist is rejected, because no task has that id.
      */
     @Test
     void deleteTask_unknownId_throws() {
@@ -473,7 +520,7 @@ class TaskServiceTest {
     //----getTasksForSubproject----
 
     /**
-     * Tasks belonging to a subproject are returned when its project is owned by the logged in project manager
+     * Tasks belonging to a subproject are returned when its project is owned by the logged in project manager.
      */
     @Test
     void getTasksForSubproject_ownedProject_returnsTasks() {
@@ -502,7 +549,7 @@ class TaskServiceTest {
     }
 
     /**
-     * An unknown subproject is rejected and its tasks are not retrieved
+     * An unknown subproject is rejected and its tasks are not retrieved.
      */
     @Test
     void getTasksForSubproject_unknownSubproject_throws(){
@@ -517,7 +564,7 @@ class TaskServiceTest {
     }
 
     /**
-     * A project manager cannot get tasks from a subproject belonging to another managers project
+     * A project manager cannot get tasks from a subproject belonging to another managers project.
      */
     @Test
     void getTasksForSubproject_otherProjectManager_throws(){
@@ -541,10 +588,11 @@ class TaskServiceTest {
 
         verify(taskRepository, never()).findBySubprojectId(anyInt());
     }
+
     //----calculateRequiredDailyHours----
 
     /**
-     * Calculates the required daily hours: the tasks time estimate / the number of working days
+     * Calculates the required daily hours: the tasks time estimate / the number of working days.
      */
     @Test
     void calculateRequiredDailyHours_validPeriod_returnsRequiredDailyHours(){
@@ -562,7 +610,7 @@ class TaskServiceTest {
 
     /**
      * The result may contain decimals when
-     * the time estimate cannot be divided evenly by the number of working days
+     * the time estimate cannot be divided evenly by the number of working days.
      */
     @Test
     void calculateRequiredDailyHours_decimalResult_returnsDecimal(){
@@ -580,7 +628,7 @@ class TaskServiceTest {
 
     /**
      * A period without working days is rejected because the time estimate cannot
-     * be divided by zero working days
+     * be divided by zero working days.
      */
     @Test
     void calculateRequiredDailyHours_noWorkingDays_throws(){
@@ -597,7 +645,7 @@ class TaskServiceTest {
 
     /**
      * A task without a subproject uses the projects deadline when calculating
-     * the required daily hours per day
+     * the required daily hours per day.
      */
     @Test
     void calculateRequiredDailyHours_directProjectTask_usesProjectDeadline(){
@@ -623,7 +671,7 @@ class TaskServiceTest {
 
     /**
      * A task belonging to a subproject uses the subprojects end date
-     * instead of the projects deadline
+     * instead of the projects deadline.
      */
     @Test
     void calculateRequiredDailyHours_subProjectTask_subProjectEndDate(){
@@ -659,8 +707,9 @@ class TaskServiceTest {
 
         verify(workingDays).countDaysBetween(task.getStartDate(), subprojectEndDate);
     }
+
     /**
-     * A task referring to a subproject that does not exist gets rejected
+     * A task referring to a subproject that does not exist gets rejected.
      */
     @Test
     void calculateRequiredDailyHours_unknownSubproject_throws(){
@@ -683,7 +732,7 @@ class TaskServiceTest {
 
     /**
      * Tests that a task cannot use the end date of a subproject belonging to
-     * another project and no calculation is performed
+     * another project and no calculation is performed.
      */
     @Test
     void calculateRequiredDailyHours_wrongSubproject_throws(){
@@ -708,9 +757,11 @@ class TaskServiceTest {
         verifyNoInteractions(workingDays);
     }
 
+    //----calculateTaskPlanningStatus----
+
     /**
      * Tests that a task without assigned associates has no expected end date,
-     * is not delayed and has no calculated missing hours
+     * is not delayed and has no calculated missing hours.
      */
     @Test
     void calculateTaskPlanningStatus_noAssignments_returnsNoExpectedEndDate(){
@@ -732,7 +783,7 @@ class TaskServiceTest {
 
     /**
      * Tests that a task expected to finish before the project deadline is not delayed
-     * and has no missing hours
+     * and has no missing hours.
      */
     @Test
     void calculateTaskPlanningStatus_beforeDeadline_isNotDelayed(){
@@ -759,7 +810,7 @@ class TaskServiceTest {
 
     /**
      * Tests that a task expected to finish exactly on the project deadline is not delayed
-     * and has no missing hours
+     * and has no missing hours.
      */
     @Test
     void calculateTaskPlanningStatus_onDeadline_isNotDelayed() {
@@ -786,9 +837,9 @@ class TaskServiceTest {
 
     /**
      * Tests that planned hours from more associates are added
-     * together and required working days are rounded up
+     * together and required working days are rounded up.
      * A task exceeding the project deadline will be delayed and have
-     * the correct number of missing hours
+     * the correct number of missing hours.
      */
     @Test
     void calculateTaskPlanningStatus_afterProjectDeadline_returnsMissingHours() {
@@ -825,7 +876,7 @@ class TaskServiceTest {
 
     /**
      * Tests that a task under a subproject is compared with the
-     * subproject end date
+     * subproject end date.
      */
     @Test
     void calculateTaskPlanningStatus_afterSubprojectDeadline_returnsMissingHours() {
@@ -860,9 +911,10 @@ class TaskServiceTest {
         assertThat(task.getMissingHours()).isEqualTo(5.0);
     }
 
+    //----getTasksById----
+
     /**
-     * Sets task and project ids and finds task by id when calling service class, and checks if the id's matches
-     *
+     * Sets task and project ids and finds task by id when calling service class, and checks if the id's matches.
      */
     @Test
     void getTaskById_existingProject_returnsTask() {
@@ -884,7 +936,7 @@ class TaskServiceTest {
     }
 
     /**
-     * throws exception because task does not exist
+     * Throws exception because task does not exist,
      */
     @Test
     void getTaskById_nonExistingTask_throwException() {
@@ -893,13 +945,13 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.getTaskById(1, 1, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("task could not be found. ");
+                .hasMessage("The task could not be found.");
 
         verify(taskRepository).findById(anyInt());
     }
 
     /**
-     * throws exception if project id and the tasks project id does not match
+     * Throws exception if project id and the tasks project id does not match.
      */
     @Test
     void getTaskById_projectIdDoesNotMatch_throwException() {
@@ -915,57 +967,12 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.getTaskById(2, 2, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("This task does not belong to this project. ");
+                .hasMessage("This task does not belong to this project.");
 
         verify(taskRepository).findById(2);
     }
 
-
-
-    /**
-     * Creates a task with id 20 in project 1 and sets start date
-     * @return a task in project 1
-     */
-    private Task task() {
-        Task task = new Task();
-        task.setId(20);
-        task.setProjectId(1);
-        task.setTitle("My Task");
-        task.setTimeEstimate(8);
-        task.setStartDate(LocalDate.of(2026, 12, 15));
-        return task;
-    }
-
-    /**
-     * Creates another task in project 1
-     * @param id the id of the task
-     * @param startDate the start date of the task
-     * @return a task in project 1
-     */
-    private Task otherTask(int id, LocalDate startDate) {
-        Task task = new Task();
-        task.setId(id);
-        task.setProjectId(1);
-        task.setTitle("Other Task");
-        task.setTimeEstimate(8);
-        task.setStartDate(startDate);
-        return task;
-    }
-
-    /**
-     * Creates an associate with id 5 who works 8 hours per day.
-     * @return an associate
-     */
-    private Associate associate() {
-        Associate associate = new Associate();
-        associate.setId(5);
-        associate.setName("Tester Torsten");
-        associate.setEmail("TT@spp.dk");
-        associate.setWorkingHoursPerDay(8.0);
-        return associate;
-    }
-
-
+    //----assignAssociate----
 
     /**
      * Tests that an associate on the project with no other tasks is assigned correctly.
@@ -983,7 +990,6 @@ class TaskServiceTest {
 
         verify(taskAssignmentRepository).assign(20, 5, 4.0);
     }
-
 
     /**
      * Tests that two tasks on the same days that add up to 8 hours still assigns and is allowed.
@@ -1007,7 +1013,6 @@ class TaskServiceTest {
 
         verify(taskAssignmentRepository).assign(20, 5, 4.0);
     }
-
 
     /**
      * Tests that planned hours higher than the associate's daily capacity throws exception.
@@ -1120,7 +1125,7 @@ class TaskServiceTest {
         verify(taskAssignmentRepository, never()).assign(anyInt(), anyInt(), anyDouble());
     }
 
-
+    //----updatePlannedHours----
 
     /**
      * Tests that new hours from task together with another task's hours exceed the working day throws exception.
@@ -1147,8 +1152,6 @@ class TaskServiceTest {
         verify(taskAssignmentRepository, never()).updatePlannedHours(anyInt(), anyInt(), anyDouble());
     }
 
-
-
     /**
      * An associate who is not on the task cannot get new planned hours.
      */
@@ -1166,6 +1169,7 @@ class TaskServiceTest {
         verify(taskAssignmentRepository, never()).updatePlannedHours(anyInt(), anyInt(), anyDouble());
     }
 
+    //----unassignAssociate----
 
     /**
      * An associate on the task is removed from it.
@@ -1195,6 +1199,7 @@ class TaskServiceTest {
                 .hasMessage("The associate is not assigned to this task.");
     }
 
+    //----getAssignmentsForTask----
 
     /**
      * The assignments of a task in the manager's own project are returned.

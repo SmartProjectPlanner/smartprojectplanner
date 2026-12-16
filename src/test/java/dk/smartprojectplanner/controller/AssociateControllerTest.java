@@ -20,6 +20,11 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Tests for AssociateController.
+ * The controller is loaded with WebMvcTest and AssociateService is mocked,
+ * so the tests only cover the behavior of the controller.
+ */
 @WebMvcTest(AssociateController.class)
 class AssociateControllerTest {
 
@@ -30,12 +35,13 @@ class AssociateControllerTest {
     private AssociateController associateController;
 
     private MockHttpSession session;
-
     private ExtendedModelMap model;
-
     private RedirectAttributes redirectAttributes;
 
-
+    /**
+     * Creates a fresh session, model and mocked redirect attributes before each test.
+     * The session starts with a logged-in user with id 1.
+     */
     @BeforeEach
     void setUp() {
         session = new MockHttpSession();
@@ -46,7 +52,13 @@ class AssociateControllerTest {
         session.setAttribute("userId", 1);
     }
 
-    //Creates private helping method to create a valid associate
+    //----testData----
+
+    /**
+     * Creates a valid associate to use as test data.
+     *
+     * @return  an associate with a name, an email and 8 working hours per day
+     */
     private Associate validAssociate() {
         Associate associate = new Associate();
         associate.setName("Valid Valdemar");
@@ -55,7 +67,11 @@ class AssociateControllerTest {
         return associate;
     }
 
-    //Creates private helping method to create a valid associate
+    /**
+     * Creates a second valid associate, for tests that need two different associates.
+     *
+     * @return  an associate with a name, an email and 8 working hours per day
+     */
     private Associate validAssociate2() {
         Associate associate = new Associate();
         associate.setName("Tester Torsten");
@@ -63,6 +79,8 @@ class AssociateControllerTest {
         associate.setWorkingHoursPerDay(8.0);
         return associate;
     }
+
+    //----showAssociates----
 
     /**
      * Tests that showAssociates() returns associates page when user is logged in.
@@ -87,7 +105,6 @@ class AssociateControllerTest {
         verify(associateService).getAllAssociates();
     }
 
-
     /**
      * Tests that showAssociates() returns login page when user is not logged in.
      */
@@ -106,7 +123,6 @@ class AssociateControllerTest {
         //Verify's that we do not call the service layer
         verifyNoInteractions(associateService);
     }
-
 
     /**
      * Tests that when showAssociates() returns empty list that exception is thrown with expected errorMessage.
@@ -133,6 +149,58 @@ class AssociateControllerTest {
         //Verify's that service method getAllAssociates() is called
         verify(associateService).getAllAssociates();
     }
+
+    //----showAssociate----
+
+    /**
+     * Tests that showAssociate() returns associate-details page when associate exists.
+     */
+    @Test
+    void showAssociate_ReturnsAssociateDetails_WhenAssociateExists() {
+
+        //Creates Associate object with our private helping method and sets id = 1
+        Associate associate = validAssociate();
+        associate.setId(1);
+
+        //Mocks service method getAssociateById(1) to return our created Associate object
+        when(associateService.getAssociateById(1)).thenReturn(associate);
+
+        //Calls controller method
+        String view = associateController.showAssociate(1, session, model, redirectAttributes);
+
+        //Assert that the view is correct
+        assertThat(view).isEqualTo("associate-details");
+
+        //Verify's the associate attribute in model
+        assertThat(model.getAttribute("associate")).isEqualTo(associate);
+
+        //Verify's that the service method getAssociate() is called
+        verify(associateService).getAssociateById(1);
+    }
+
+    /**
+     * Tests that showAssociate() returns associates page when associate does not exist.
+     */
+    @Test
+    void showAssociate_RedirectsToAssociates_WhenAssociateDoesNotExist() {
+
+        //Mocks service method call getAssociateById(1) throws IllegalArgumentException with expected errormessage
+        when(associateService.getAssociateById(1)).thenThrow(new IllegalArgumentException("Associate with id: 1 does not exist."));
+
+        //Calls controller method showAssociate
+        String view = associateController.showAssociate(1, session, model, redirectAttributes);
+
+        //Assert that we are redirected correctly
+        assertThat(view).isEqualTo("redirect:/associates");
+
+        //Verify's that we get a flashAttribute errormessage with expected message
+        verify(redirectAttributes).addFlashAttribute("errorMessage", "Associate with id: 1 does not exist.");
+
+        //Verify's that service method getAssociateById is called
+        verify(associateService).getAssociateById(1);
+    }
+
+    //---showCreateForm----
 
     /**
      * Tests that showCreateForm() returns create-associate page when user is logged in.
@@ -172,7 +240,7 @@ class AssociateControllerTest {
         verifyNoInteractions(associateService);
     }
 
-
+    //----createAssociate----
 
     /**
      * Tests that createAssociate() returns associates page on successful create.
@@ -222,57 +290,7 @@ class AssociateControllerTest {
         verify(associateService).createAssociate(associate);
     }
 
-
-
-    /**
-     * Tests that showAssociate() returns associate-details page when associate exists.
-     */
-    @Test
-    void showAssociate_ReturnsAssociateDetails_WhenAssociateExists() {
-
-        //Creates Associate object with our private helping method and sets id = 1
-        Associate associate = validAssociate();
-        associate.setId(1);
-
-        //Mocks service method getAssociateById(1) to return our created Associate object
-        when(associateService.getAssociateById(1)).thenReturn(associate);
-
-        //Calls controller method
-        String view = associateController.showAssociate(1, session, model, redirectAttributes);
-
-        //Assert that the view is correct
-        assertThat(view).isEqualTo("associate-details");
-
-        //Verify's the associate attribute in model
-        assertThat(model.getAttribute("associate")).isEqualTo(associate);
-
-        //Verify's that the service method getAssociate() is called
-        verify(associateService).getAssociateById(1);
-    }
-
-
-    /**
-     * Tests that showAssociate() returns associates page when associate does not exist.
-     */
-    @Test
-    void showAssociate_RedirectsToAssociates_WhenAssociateDoesNotExist() {
-
-        //Mocks service method call getAssociateById(1) throws IllegalArgumentException with expected errormessage
-        when(associateService.getAssociateById(1)).thenThrow(new IllegalArgumentException("Associate with id: 1 does not exist."));
-
-        //Calls controller method showAssociate
-        String view = associateController.showAssociate(1, session, model, redirectAttributes);
-
-        //Assert that we are redirected correctly
-        assertThat(view).isEqualTo("redirect:/associates");
-
-        //Verify's that we get a flashAttribute errormessage with expected message
-        verify(redirectAttributes).addFlashAttribute("errorMessage", "Associate with id: 1 does not exist.");
-
-        //Verify's that service method getAssociateById is called
-        verify(associateService).getAssociateById(1);
-    }
-
+    //----showEditForm----
 
     /**
      * Tests that showEditForm() returns edit-associate page when associate exists.
@@ -300,6 +318,7 @@ class AssociateControllerTest {
         verify(associateService).getAssociateById(1);
     }
 
+    //----updateAssociate----
 
     /**
      * Tests that updateAssociate() returns associates page and gives success message when update is successful.
@@ -325,7 +344,6 @@ class AssociateControllerTest {
         //Verify's that we get a successmessage with the expected value
         verify(redirectAttributes).addFlashAttribute("successMessage", "Associate is now updated!");
     }
-
 
     /**
      * Tests that updateAssociate() returns edit-associate page and gives errorMessage when update fails.
@@ -355,6 +373,7 @@ class AssociateControllerTest {
         verify(associateService).updateAssociate(associate);
     }
 
+    //----deleteAssociate----
 
     /**
      * Tests that deleteAssociate() returns associates page and gives successMessage when delete is successful.
@@ -374,7 +393,6 @@ class AssociateControllerTest {
         //Verify's that we get a successMessage with the expected value
         verify(redirectAttributes).addFlashAttribute("successMessage", "Associate is now deleted!");
     }
-
 
     /**
      * Tests that deleteAssociate() returns associates page and gives errorMessage when delete is not successful.
