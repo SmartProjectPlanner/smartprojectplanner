@@ -69,6 +69,28 @@ class AssociateServiceTest {
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
+     * Under the lower Boundary (Not Allowed).
+     */
+    @Test
+    void createAssociate_DoesNotSave_WhenWorkingHoursAre_below0HoursPerDay(){
+
+        //Creates associate object and sets workingHoursPerDay = 0
+        Associate associate = validAssociate();
+        associate.setWorkingHoursPerDay(-0.1);
+
+        //Asserts that an IllegalArgumentException is thrown
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> associateService.createAssociate(associate));
+
+        //Asserts that the message is as expected
+        assertEquals("Associates working hours per day must be greater than 0 and cannot exceed 8 hours per day.", e.getMessage());
+
+        //Verify's that repository's method save() is never called
+        verify(associateRepository, never()).save(any(Associate.class));
+    }
+
+    /**
+     * Boundary Value testing for associates WorkingHoursPerDay field.
      * Lower Boundary (Not Allowed).
      */
     @Test

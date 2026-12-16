@@ -286,7 +286,7 @@
                             <input type="number" name="plannedHoursPerDay" th:value="${assignment.plannedHoursPerDay}"
                                    step="0.25" min="0.25" max="8" required>
                             </label>
-                            <button type="submit">Update hours</button>
+                            <button type="submit">Save</button>
                         </form>
 
                         <form th:action="@{/projects/{pid}/tasks/{tid}/associates/{aid}/remove(pid=${project.id}, tid=${task.id}, aid=${assignment.associate.id})}"
