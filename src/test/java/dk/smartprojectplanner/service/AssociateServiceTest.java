@@ -138,7 +138,7 @@ class AssociateServiceTest {
 
         //Creates associate object and sets workingHoursPerDay = 0.5
         Associate associate = validAssociate();
-        associate.setWorkingHoursPerDay(5);
+        associate.setWorkingHoursPerDay(5.0);
 
         //Calls service method createAssociate to our associate object
         associateService.createAssociate(associate);
