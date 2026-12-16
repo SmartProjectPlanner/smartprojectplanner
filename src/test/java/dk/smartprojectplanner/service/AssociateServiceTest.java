@@ -134,7 +134,7 @@ class AssociateServiceTest {
      * Typical valid value (Allowed).
      */
    @Test
-    void createAssociate_Saves_WhenWorkingHoursAreRightAbove_0HoursPerDay(){
+    void createAssociate_Saves_WhenWorkingHoursAre_5HoursPerDay(){
 
         //Creates associate object and sets workingHoursPerDay = 0.5
         Associate associate = validAssociate();
