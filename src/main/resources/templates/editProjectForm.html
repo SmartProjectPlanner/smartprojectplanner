@@ -6,13 +6,14 @@ xmlns:th="http://www.thymeleaf.org"
 <head>
     <meta charset="UTF-8">
     <title>Edit project Form</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 
 <body>
 
 <!-- Navbar -->
 <nav class="navbar">
-    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}"> Smart Project Planner</a>
     <a th:href="@{/dashboard}" class="navbar-button"> Dashboard </a>
     <a th:href="@{/project}" class="navbar-button"> Projects </a>
     <a th:href="@{/associates}" class="navbar-button"> Associates </a>
@@ -40,7 +41,7 @@ xmlns:th="http://www.thymeleaf.org"
     <br>
     <label for="4"> Deadline </label>
     <input id="4" th:field="*{deadline}" type="date" required>
-    <button type="submit"> Confirm changes </button>
+    <button type="submit"> Save </button>
 </form>
 
 

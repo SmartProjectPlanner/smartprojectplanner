@@ -69,6 +69,28 @@ class AssociateServiceTest {
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
+     * Under the lower Boundary (Not Allowed).
+     */
+    @Test
+    void createAssociate_DoesNotSave_WhenWorkingHoursAre_below0HoursPerDay(){
+
+        //Creates associate object and sets workingHoursPerDay = 0
+        Associate associate = validAssociate();
+        associate.setWorkingHoursPerDay(-0.1);
+
+        //Asserts that an IllegalArgumentException is thrown
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> associateService.createAssociate(associate));
+
+        //Asserts that the message is as expected
+        assertEquals("Associates working hours per day must be greater than 0 and cannot exceed 8 hours per day.", e.getMessage());
+
+        //Verify's that repository's method save() is never called
+        verify(associateRepository, never()).save(any(Associate.class));
+    }
+
+    /**
+     * Boundary Value testing for associates WorkingHoursPerDay field.
      * Lower Boundary (Not Allowed).
      */
     @Test
@@ -99,6 +121,24 @@ class AssociateServiceTest {
         //Creates associate object and sets workingHoursPerDay = 0.1
         Associate associate = validAssociate();
         associate.setWorkingHoursPerDay(0.1);
+
+        //Calls service method createAssociate to our associate object
+        associateService.createAssociate(associate);
+
+        //Verify's that repository's method save(associate) is called correctly
+        verify(associateRepository).save(associate);
+    }
+
+    /**
+     * Boundary Value testing for associates WorkingHoursPerDay field.
+     * Typical valid value (Allowed).
+     */
+   @Test
+    void createAssociate_Saves_WhenWorkingHoursAre_5HoursPerDay(){
+
+        //Creates associate object and sets workingHoursPerDay = 0.5
+        Associate associate = validAssociate();
+        associate.setWorkingHoursPerDay(5.0);
 
         //Calls service method createAssociate to our associate object
         associateService.createAssociate(associate);
