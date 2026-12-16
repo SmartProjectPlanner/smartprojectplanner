@@ -1495,32 +1495,6 @@ main > details[open] > summary {
     .section-content {
         padding: 15px;
     }
-    /* Save and cancel buttons */
-
-    .form-buttons {
-        display: flex;
-        gap: 12px;
-        margin-top: 20px;
-    }
-
-    .form-buttons button[type="submit"],
-    .form-buttons a.button {
-        flex: 1;
-        width: auto;
-        margin: 0;
-        padding: 14px;
-    }
-
-    .form-buttons a.button {
-        background-color: #263650;
-        color: var(--text);
-        border: 1px solid #3a4e70;
-    }
-
-    .form-buttons a.button:hover {
-        background-color: #354969;
-        box-shadow: none;
-    }
 }
 
 
