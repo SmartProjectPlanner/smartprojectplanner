@@ -1020,14 +1020,18 @@ thead {
 }
 
 th {
-    padding: 16px 14px;
+    padding: 18px 14px;
 
-    color: #c3d5fa;
+    background-color: #304b78;
+    color: #ffffff;
 
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 700;
 
     text-align: left;
+
+    border-right: 2px solid #152139;
+    border-bottom: 3px solid #82aaff;
 }
 
 td {
