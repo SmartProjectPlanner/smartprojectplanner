@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Handles the pages and actions related to projects
+ * Handles the pages and actions related to projects.
  */
 @Controller
 public class ProjectController {
@@ -32,7 +32,7 @@ public class ProjectController {
     private final AssociateService associateService;
 
     /**
-     * Creates the controller
+     * Creates the controller.
      *
      * @param projectService    the service used to create projects
      * @param taskService       the service used to find the tasks of a project
@@ -79,7 +79,7 @@ public class ProjectController {
     }
 
     /**
-     * Shows the dashboard with the projects of the logged in project manager
+     * Shows the dashboard with the projects of the logged in project manager.
      *
      * @param session the session holding the id of the logged in project manager
      * @param model   the model used by the page
@@ -94,11 +94,11 @@ public class ProjectController {
 
 
     /**
-     * Shows list of projects in the projects side. This method does the same as showDashboard but returns another html
+     * Shows list of projects in the projects side. This method does the same as showDashboard but returns another HTML.
      *
-     * @param session the session of the logged in user
-     * @param model   object acts like container that sends data from controller to html page
-     * @return the projects html side
+     * @param session the session of the logged-in user
+     * @param model   object acts like container that sends data from controller to HTML page
+     * @return the projects HTML page
      */
     @GetMapping("/projects")
     public String showProjects(HttpSession session, Model model) {
@@ -108,7 +108,7 @@ public class ProjectController {
     }
 
     /**
-     * Deletes a project belonging to the logged in project manager
+     * Deletes a project belonging to the logged in project manager.
      *
      * @param projectId the id of the project to delete
      * @param session the session holding the logged in project managers id
@@ -124,7 +124,7 @@ public class ProjectController {
         try {
             projectService.delete(projectId, projectManagerId);
             redirectAttributes.addFlashAttribute(
-                    "successMessage", "Projektet er slettet."
+                    "successMessage", "The project is deleted."
             );
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
@@ -137,10 +137,10 @@ public class ProjectController {
      * The tasks of the project are added to the model.
      * The subprojects of the project are added to the model.
      * Each task is given its calculated required daily hours, expected end date
-     * and planning status before being sent to the project page
-     * The projects total time estimate is calculated and added to the model
-     * The associates assigned to each task (with planned hours per day) are added to the model
-     * The total planned hours per day of each associate on the project is added to the model
+     * and planning status before being sent to the project page.
+     * The projects total time estimate is calculated and added to the model.
+     * The associates assigned to each task (with planned hours per day) are added to the model.
+     * The total planned hours per day of each associate on the project is added to the model.
      *
      * @param projectId the id of the project to show
      * @param session the session holding the logged in project managers id
@@ -233,13 +233,13 @@ public class ProjectController {
     }
 
     /**
-     * Takes user to a edit form where they can fill out updated info about project
+     * Takes user to a edit form where they can fill out updated info about project.
      *
      * @param id the id of the project to be updated
      * @param model The container that carries information about project from java controller to the thymeleaf html
      * @param redirectAttribute used when redirecting to pass data from one controller request to another controller request
      * @param session stores info about a user across multiple HTTP requests
-     * @return if successful returns editProjectForm page, if failed redirects user to projects html page
+     * @return if successful returns editProjectForm page, if failed redirects user to projects HTML page
      */
     @GetMapping("/editForm/{id}")
     public String showEditForm(@PathVariable int id, Model model, RedirectAttributes redirectAttribute, HttpSession session) {
@@ -256,11 +256,11 @@ public class ProjectController {
     }
 
     /**
-     * Executes postmapping requests when user submits edit form and sends it to the service class
+     * Executes POST mapping requests when user submits edit form and sends it to the service class.
      *
      * @param project The object of newly edited project
      * @param session saves users info across multiple HTTP requests
-     * @param model the container that carries information about project from java controller to the thymeleaf html
+     * @param model the container that carries information about project from java controller to the thymeleaf HTML
      * @param redirectAttributes used when redirecting to pass flash attribute containing success message
      *                          from this request to projects/ + project.getId() controller request
      * @return redirects user back to their specific project page
@@ -279,6 +279,16 @@ public class ProjectController {
         }
     }
 
+    /**
+     * Adds an associate to a project on behalf of the logged-in project manager.
+     * If the service rejects the request, the error message is passed on to the view.
+     *
+     * @param projectId             the id of the project the associate is added to
+     * @param associateId           the id of the associate to add
+     * @param session               the session holding the id of the logged-in project manager
+     * @param redirectAttributes    used to pass a success or error message to the redirect target
+     * @return                      a redirect to the project page
+     */
     @PostMapping("/projects/{projectId}/associates")
     public String addAssociate(@PathVariable int projectId,
                                @RequestParam int associateId,
@@ -294,6 +304,16 @@ public class ProjectController {
         return "redirect:/projects/" + projectId;
     }
 
+    /**
+     * Removes an associate from a project on behalf of the logged-in project manager.
+     * If the service rejects the request, the error message is passed on to the view.
+     *
+     * @param projectId             the if of the project the associate is removed from
+     * @param associateId           the id of the associate to remove
+     * @param session               the session holding the id of the logged-in project manager
+     * @param redirectAttributes    used to pass a success or error message to the redirect target
+     * @return                      a redirect to the project page
+     */
     @PostMapping("/projects/{projectId}/associates/{associateId}/remove")
     public String removeAssociate(@PathVariable int projectId,
                                   @PathVariable int associateId,

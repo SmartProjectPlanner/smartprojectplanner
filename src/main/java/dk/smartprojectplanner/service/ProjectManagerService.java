@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Handles business logic for registration and authentication projectmanagers
+ * Handles business logic for registration and authentication project managers.
  */
 @Service
 public class ProjectManagerService {
@@ -18,6 +18,13 @@ public class ProjectManagerService {
     private final PasswordEncoder passwordEncoder;
     private final ProjectManagerValidator projectManagerValidator;
 
+    /**
+     * Creates the service.
+     *
+     * @param projectManagerRepository  the repository used to access project manager date
+     * @param passwordEncoder           the encoder used to hash and verify passwords
+     * @param projectManagerValidator   the validator used to validate project manager data
+     */
     public ProjectManagerService(ProjectManagerRepository projectManagerRepository,
                                  PasswordEncoder passwordEncoder,
                                  ProjectManagerValidator projectManagerValidator) {
@@ -27,11 +34,9 @@ public class ProjectManagerService {
     }
 
     /**
-     * Receives the object from controller class, uses validateUser method
-     *
-     * Uses passwordEncoder.encode to hash the password to the database
-     *
-     * calls the save method in repository
+     * Receives the object from controller class, uses validateUser method.
+     * Uses passwordEncoder.encode to hash the password to the database.
+     * Calls the save method in repository.
      *
      * @param projectManager object variable from controller
      */
@@ -44,7 +49,7 @@ public class ProjectManagerService {
     }
 
     /**
-     * checks if name is null/blank and checks if email is null or does not contain (@)
+     * Checks if name is null/blank and checks if email is null or does not contain (@).
      *
      * @param projectManager object variable
      * @throws IllegalArgumentException name can not be blank
@@ -64,7 +69,7 @@ public class ProjectManagerService {
     }
 
     /**
-     * Authenticates a project manager using an email and password
+     * Authenticates a project manager using an email and password.
      *
      * @param email email form user input
      * @param password plain-text password from user input
@@ -85,5 +90,4 @@ public class ProjectManagerService {
         }
         return projectManager;
     }
-
 }

@@ -38,6 +38,9 @@ class SubProjectControllerTest {
     @MockitoBean
     private TaskService taskService;
 
+
+    //----createSubProject----
+
     /**
      * A valid form is sent to the service with the project id from the URL and the logged in
      * manager's id, and the user is redirected to the project page.
@@ -101,6 +104,8 @@ class SubProjectControllerTest {
 
         verify(subProjectService, never()).createSubProject(any(), anyInt());
     }
+
+    //----updateSubProject----
 
     /**
      * A valid edit form is sent to the service with the subproject id from the URL.
@@ -183,6 +188,8 @@ class SubProjectControllerTest {
                 .andExpect(flash().attribute("error", "A task in the subproject would start outside the new dates."));
     }
 
+    //----deleteSubProject----
+
     /**
      * Deleting calls the service and sends a success message to the project page.
      *
@@ -220,7 +227,8 @@ class SubProjectControllerTest {
     //----showSubProject----
 
     /**
-     * An existing subproject and its tasks are added to the model and shown on the subproject page
+     * An existing subproject and its tasks are added to the model and shown on the subproject page.
+     *
      * @throws Exception if the request cannot be performed
      */
     @Test

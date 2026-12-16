@@ -17,7 +17,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
-
 /**
  * Integration test for TaskRepository against an in-memory H2 database.
  * The schema and two project managers are created by h2init.sql before each test.
@@ -38,6 +37,7 @@ class TaskRepositoryTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    //----testData----
 
     /**
      * Builds a task in the given project, with no subproject and not done.
@@ -49,8 +49,8 @@ class TaskRepositoryTest {
     private Task newTask(int projectId) {
         Task task = new Task();
         task.setProjectId(projectId);
-        task.setTitle("Min Opgave");
-        task.setDescription("En Beskrivelse");
+        task.setTitle("My Task");
+        task.setDescription("A Description");
         task.setTimeEstimate(8);
         task.setStartDate(LocalDate.of(2026, 12, 10));
         return task;
@@ -68,14 +68,13 @@ class TaskRepositoryTest {
     private int createProject() {
         Project project = new Project();
         project.setProjectManagerId(1);
-        project.setTitle("Mit Projekt");
-        project.setDescription("En Beskrivelse");
+        project.setTitle("My Task");
+        project.setDescription("A Description");
         project.setStartDate(LocalDate.of(2026, 12, 1));
         project.setDeadline(LocalDate.of(2026, 12, 31));
         projectRepository.save(project);
         return jdbcTemplate.queryForObject("SELECT MAX(id) FROM project", Integer.class);
     }
-
 
     /**
      * Inserts a subproject in the given project and returns its id.
@@ -88,9 +87,11 @@ class TaskRepositoryTest {
     private int createSubproject(int projectId) {
         jdbcTemplate.update(
                 "INSERT INTO subproject (project_id, title, start_date, end_date) VALUES (?,?,?,?)",
-                projectId, "Mit Delprojekt", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+                projectId, "My Subproject", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
         return jdbcTemplate.queryForObject("SELECT MAX(id) FROM subproject", Integer.class);
     }
+
+    //----save----
 
     /**
      * A saved task in a subproject can be read back with the same values.
@@ -109,8 +110,8 @@ class TaskRepositoryTest {
         assertThat(rows).isEqualTo(1);
         assertThat(tasks).hasSize(1);
         Task saved = tasks.get(0);
-        assertThat(saved.getTitle()).isEqualTo("Min Opgave");
-        assertThat(saved.getDescription()).isEqualTo("En Beskrivelse");
+        assertThat(saved.getTitle()).isEqualTo("My Task");
+        assertThat(saved.getDescription()).isEqualTo("A Description");
         assertThat(saved.getTimeEstimate()).isEqualTo(8);
         assertThat(saved.getStartDate()).isEqualTo(LocalDate.of(2026, 12, 10));
         assertThat(saved.getSubprojectId()).isEqualTo(subprojectId);
@@ -120,7 +121,7 @@ class TaskRepositoryTest {
     }
 
     /**
-     * A saved task without a subproject is saved, and subprojectId is null when read back
+     * A saved task without a subproject is saved, and subprojectId is null when read back.
      */
     @Test
     void save_taskWithoutSubproject_subprojectIdIsNull() {
@@ -137,8 +138,10 @@ class TaskRepositoryTest {
         assertThat(saved.getProjectId()).isEqualTo(projectId);
     }
 
+    //----findById----
+
     /**
-     * An id that does not exist returns empty instead of throwing
+     * An id that does not exist returns empty instead of throwing.
      */
     @Test
     void findById_unknownId_returnsEmpty() {
@@ -146,7 +149,7 @@ class TaskRepositoryTest {
     }
 
     /**
-     * A task that exists can be found by its id
+     * A task that exists can be found by its id.
      */
     @Test
     void findById_existingId_returnsTask() {
@@ -159,8 +162,10 @@ class TaskRepositoryTest {
         assertThat(result).isPresent();
         Task found = result.get();
         assertThat(found.getId()).isEqualTo(taskId);
-        assertThat(found.getTitle()).isEqualTo("Min Opgave");
+        assertThat(found.getTitle()).isEqualTo("My Task");
     }
+
+    //----findByProjectId----
 
     /**
      * Tasks are only returned for the project they belong to.
@@ -173,14 +178,14 @@ class TaskRepositoryTest {
 
         Task task1 = newTask(projectId1);
         Task task2 = newTask(projectId2);
-        task2.setTitle("En Anden Opgave");
+        task2.setTitle("A Second Task");
         taskRepository.save(task1);
         taskRepository.save(task2);
 
         List<Task> tasks = taskRepository.findByProjectId(projectId1);
 
         assertThat(tasks).hasSize(1);
-        assertThat(tasks.get(0).getTitle()).isEqualTo("Min Opgave");
+        assertThat(tasks.get(0).getTitle()).isEqualTo("My Task");
         assertThat(tasks.get(0).getProjectId()).isEqualTo(projectId1);
     }
 
@@ -193,11 +198,11 @@ class TaskRepositoryTest {
         int projectId = createProject();
 
         Task task1 = newTask(projectId);
-        task1.setTitle("Senere Opgave");
+        task1.setTitle("Later Task");
         task1.setStartDate(LocalDate.of(2026, 12, 20));
 
         Task task2 = newTask(projectId);
-        task2.setTitle("Tidligere Opgave");
+        task2.setTitle("Earlier Task");
         task2.setStartDate(LocalDate.of(2026, 12, 15));
 
         taskRepository.save(task1);
@@ -210,6 +215,7 @@ class TaskRepositoryTest {
         assertThat(tasks.get(1));
     }
 
+    //----findBySubprojectId----
     /**
      * Tasks are only returned for the subproject they belong to.
      */
@@ -223,7 +229,7 @@ class TaskRepositoryTest {
         task1.setSubprojectId(subprojectId1);
 
         Task task2 = newTask(projectId);
-        task2.setTitle("En Anden Opgave");
+        task2.setTitle("A Second Task");
         task2.setSubprojectId(subprojectId2);
 
         taskRepository.save(task1);
@@ -232,13 +238,15 @@ class TaskRepositoryTest {
         List<Task> tasks = taskRepository.findBySubprojectId(subprojectId1);
 
         assertThat(tasks).hasSize(1);
-        assertThat(tasks.get(0).getTitle()).isEqualTo("Min Opgave");
+        assertThat(tasks.get(0).getTitle()).isEqualTo("My Task");
         assertThat(tasks.get(0).getSubprojectId()).isEqualTo(subprojectId1);
     }
 
+    //----calculateTotalTimeEstimateByProjectId----
+
     /**
      * Tests the method for calculating the total time estimate for a project.
-     * This includes tasks directly under the project and tasks under its subprojects
+     * This includes tasks directly under the project and tasks under its subprojects.
      */
     @Test
     void calculateTotalTimeEstimateByProjectId_includesAllProjectTasks(){
@@ -261,8 +269,22 @@ class TaskRepositoryTest {
     }
 
     /**
-     * Tests the method for calculating the total time estimate for a subproject
-     * This includes only the tasks under the specific subproject
+     * Tests total time estimate calculation for a project without tasks.
+     */
+    @Test
+    void calculateTotalTimeEstimateByProjectId_noTasks_returnsZero(){
+        int projectId = createProject();
+
+        double result = taskRepository.calculateTotalTimeEstimateByProjectId(projectId);
+
+        assertThat(result).isEqualTo(0.0);
+    }
+
+    //----calculateTotalTimeEstimateBySubprojectId----
+
+    /**
+     * Tests the method for calculating the total time estimate for a subproject.
+     * This includes only the tasks under the specific subproject.
      */
     @Test
     void calculateTotalTimeEstimateBySubprojectId_includesOnlyItsTasks(){
@@ -291,18 +313,6 @@ class TaskRepositoryTest {
     }
 
     /**
-     * Tests total time estimate calculation for a project without tasks
-     */
-    @Test
-    void calculateTotalTimeEstimateByProjectId_noTasks_returnsZero(){
-        int projectId = createProject();
-
-        double result = taskRepository.calculateTotalTimeEstimateByProjectId(projectId);
-
-        assertThat(result).isEqualTo(0.0);
-    }
-
-    /**
      * Tests total time estimate calculation for a subproject without tasks
      */
     @Test
@@ -314,6 +324,8 @@ class TaskRepositoryTest {
 
         assertThat(result).isEqualTo(0.0);
     }
+
+    //----update----
 
     /**
      * update() writes the new values of a task to the database, including done.
@@ -328,8 +340,8 @@ class TaskRepositoryTest {
 
         Task task = taskRepository.findByProjectId(projectId).get(0);
 
-        task.setTitle("Ny Titel");
-        task.setDescription("Ny Beskrivelse");
+        task.setTitle("New Title");
+        task.setDescription("New Description");
         task.setTimeEstimate(4);
         task.setStartDate(LocalDate.of(2026, 12, 20));
         task.setSubprojectId(subprojectId);
@@ -339,8 +351,8 @@ class TaskRepositoryTest {
 
         Task updated = taskRepository.findById(task.getId()).get();
         assertThat(rows).isEqualTo(1);
-        assertThat(updated.getTitle()).isEqualTo("Ny Titel");
-        assertThat(updated.getDescription()).isEqualTo("Ny Beskrivelse");
+        assertThat(updated.getTitle()).isEqualTo("New Title");
+        assertThat(updated.getDescription()).isEqualTo("New Description");
         assertThat(updated.getTimeEstimate()).isEqualTo(4);
         assertThat(updated.getStartDate()).isEqualTo(LocalDate.of(2026, 12, 20));
         assertThat(updated.getProjectId()).isEqualTo(projectId);
@@ -348,8 +360,10 @@ class TaskRepositoryTest {
         assertThat(updated.isDone()).isTrue();
     }
 
+    //----delete----
+
     /**
-     * A deleted task can no longer be found
+     * A deleted task can no longer be found.
      */
     @Test
     void delete_removesTask() {

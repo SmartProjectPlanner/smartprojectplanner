@@ -20,6 +20,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for AssociateService.
+ * The repository is mocked, while the validator is a spy, so the real validation rules
+ * run in the tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class AssociateServiceTest {
 
@@ -32,7 +37,13 @@ class AssociateServiceTest {
     @InjectMocks
     private AssociateService associateService;
 
-    //Creates private helping method to create a valid associate
+    //----testData----
+
+    /**
+     * Creates a valid associates to use a test data.
+     *
+     * @return  an associate with the name "Valid Valdemar", an email and 8 working hours per day
+     */
     private Associate validAssociate() {
         Associate associate = new Associate();
         associate.setName("Valid Valdemar");
@@ -41,7 +52,11 @@ class AssociateServiceTest {
         return associate;
     }
 
-    //Creates private helping method to create a valid associate
+    /**
+     * Creates a second valid associate, for tests that need two different associates.
+     *
+     * @return an associate with the name "Tester Torsten", an email and 8 working hours per day
+     */
     private Associate validAssociate2() {
         Associate associate = new Associate();
         associate.setName("Tester Torsten");
@@ -50,10 +65,11 @@ class AssociateServiceTest {
         return associate;
     }
 
+    //----createAssociate----
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
-     * Lower Boundary (Not Allowed)
+     * Lower Boundary (Not Allowed).
      */
     @Test
     void createAssociate_DoesNotSave_WhenWorkingHoursAre_0HoursPerDay(){
@@ -75,7 +91,7 @@ class AssociateServiceTest {
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
-     * Just above the lower boundary
+     * Just above the lower boundary.
      */
     @Test
     void createAssociate_Saves_WhenWorkingHoursAreRightAbove_0HoursPerDay(){
@@ -93,7 +109,7 @@ class AssociateServiceTest {
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
-     * Upper Boundary (Allowed)
+     * Upper Boundary (Allowed).
      */
     @Test
     void createAssociateSaves_WithUpperBoundary_WorkingHoursPerDay() {
@@ -110,7 +126,7 @@ class AssociateServiceTest {
 
     /**
      * Boundary Value testing for associates WorkingHoursPerDay field.
-     * Just above upper Boundary
+     * Just above upper Boundary.
      */
     @Test
     void createAssociate_DoesNotSave_WhenWorkingHoursExceed_UpperBoundary(){
@@ -277,6 +293,8 @@ class AssociateServiceTest {
         verify(associateRepository, never()).save(any(Associate.class));
     }
 
+    //----getAllAssociates----
+
     /**
      * Tests that the list has a size of 2 (two associates just created) & that the list has the correct associates in it.
      * Tests if getAllAssociates() returns the same as findAll() from Repository.
@@ -331,9 +349,10 @@ class AssociateServiceTest {
         verify(associateRepository).findAll();
     }
 
+    //----getAssociateById----
 
     /**
-     * Tests if the getAssociateById() returns the correct associate and that findById() in AssociateRepository is called
+     * Tests if the getAssociateById() returns the correct associate and that findById() in AssociateRepository is called.
      */
     @Test
     void getAssociateById_ReturnsCorrectAssociate() {
@@ -361,7 +380,7 @@ class AssociateServiceTest {
     }
 
     /**
-     * Tests if the getAssociateById() throws exception with expected errormessage and that findById() in AssociateRepository is called
+     * Tests if the getAssociateById() throws exception with expected errormessage and that findById() in AssociateRepository is called.
      */
     @Test
     void getAssociateById_ThrowsException_WhenIdDoesNotExist() {
@@ -387,6 +406,8 @@ class AssociateServiceTest {
         verify(associateRepository).findById(1);
 
     }
+
+    //----updateAssociate----
 
     /**
      * Tests that updates to an associate is correctly updated.
@@ -532,6 +553,7 @@ class AssociateServiceTest {
         verify(associateRepository, never()).update(any(Associate.class));
     }
 
+    //----deleteAssociate----
 
     /**
      * Tests that we can correctly delete an associate if they exist.

@@ -26,7 +26,7 @@ public class ProjectRepository {
 
     /**
      * Inserts a new project into the project table. The variable id is generated
-     * by the database and the other two variables end date and share token are left null
+     * by the database and the other two variables end date and share token are left null.
      *
      * @param project the project to save, with project manager id, title, description,
      *                deadline and start date
@@ -64,12 +64,11 @@ public class ProjectRepository {
                 new BeanPropertyRowMapper<>(Project.class),
                 id
         );
-
         return projects.stream().findFirst();
     }
 
     /**
-     * Deletes a project if it belongs to the project manager
+     * Deletes a project if it belongs to the project manager.
      *
      * @param projectId the id of the project to delete
      * @param projectManagerId the id of the project manager who owns the project
@@ -84,15 +83,13 @@ public class ProjectRepository {
     }
 
     /**
-     * Sends SQL query to database to update tables rows of edited project
+     * Sends SQL query to database to update tables rows of edited project.
      *
      * @param project the object that contains attributes of the newly edited project
      * @param projectManagerId the id of the project manager who owns the project
      * @return the number of updated rows. 1 if updated and 0 if no row was updated
      */
-
     public int update(Project project, int projectManagerId) {
-
         String sql = """
                 UPDATE project
                 SET title = ?, description = ?, start_date = ?, deadline = ?
@@ -101,6 +98,4 @@ public class ProjectRepository {
 
         return jdbcTemplate.update(sql, project.getTitle(), project.getDescription(), project.getStartDate(), project.getDeadline(), project.getId(), projectManagerId);
     }
-
-
 }

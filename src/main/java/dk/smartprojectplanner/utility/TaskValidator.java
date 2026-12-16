@@ -5,11 +5,21 @@ import dk.smartprojectplanner.model.SubProject;
 import dk.smartprojectplanner.model.Task;
 import org.springframework.stereotype.Component;
 
+/**
+ * Validates task data before it is saves, including that the task fits within
+ * the dates of its project or subproject.
+ * Uses WorkingDays to check that the period contains at least one working day.
+ */
 @Component
 public class TaskValidator {
 
     private final WorkingDays workingDays;
 
+    /**
+     * Creates the validator.
+     *
+     * @param workingDays   the utility used to count working days between two dates
+     */
     public TaskValidator(WorkingDays workingDays){
         this.workingDays = workingDays;
     }
@@ -25,16 +35,16 @@ public class TaskValidator {
             throw new IllegalArgumentException("Title must be filled out.");
         }
         if (task.getTitle().length() > 100) {
-            throw new IllegalArgumentException("Title cannot be longer than 100 characters.");
+            throw new IllegalArgumentException("Title must not be greater than 100 characters.");
         }
         if (task.getDescription() != null && task.getDescription().length() > 250) {
-            throw new IllegalArgumentException("Description cannot be longer than 250 characters.");
+            throw new IllegalArgumentException("Description must not be greater than 250 characters.");
         }
         if (task.getTimeEstimate() <= 0) {
             throw new IllegalArgumentException("Time estimate must be greater than 0.");
         }
         if (task.getTimeEstimate() > 99999.99) {
-            throw new IllegalArgumentException("Time estimate cannot be higher than 99999.99 hours.");
+            throw new IllegalArgumentException("Time estimate most not be higher than 99999.99 hours.");
         }
         if (task.getStartDate() == null) {
             throw new IllegalArgumentException("Start date must be filled out.");

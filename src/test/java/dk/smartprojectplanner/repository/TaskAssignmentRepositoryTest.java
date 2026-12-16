@@ -45,6 +45,7 @@ class TaskAssignmentRepositoryTest {
     @Autowired
     private AssociateRepository associateRepository;
 
+    //----testData----
 
     /**
      * Saves an associate and returns it again with the id given by the database.
@@ -108,6 +109,7 @@ class TaskAssignmentRepositoryTest {
         throw new IllegalArgumentException("The task " + title + " was not found.");
     }
 
+    //----assign----
 
     /**
      * An assigned associate can be found on the task again.
@@ -174,6 +176,8 @@ class TaskAssignmentRepositoryTest {
                 () -> taskAssignmentRepository.assign(task.getId(), 999, PLANNED_HOURS));
     }
 
+    //----findAssociatesByTaskId----
+
     /**
      * An associate assigned to one task is not returned for another task.
      */
@@ -196,6 +200,7 @@ class TaskAssignmentRepositoryTest {
         assertThat(taskAssignmentRepository.findAssociatesByTaskId(999)).isEmpty();
     }
 
+    //----isAssigned-----
 
     /**
      * isAssigned is false before the associate is assigned and true after the associate is assigned.
@@ -226,6 +231,7 @@ class TaskAssignmentRepositoryTest {
         assertThat(taskAssignmentRepository.isAssigned(otherTask.getId(), associate.getId())).isFalse();
     }
 
+    //----unassign----
 
     /**
      * An assigned associate is removed from the task.
@@ -270,6 +276,7 @@ class TaskAssignmentRepositoryTest {
         assertThat(taskAssignmentRepository.isAssigned(task.getId(), second.getId())).isTrue();
     }
 
+    //----findAssignmentsByTaskId----
 
     /**
      * The assignment contains both the associate and the planned hours.
@@ -324,6 +331,7 @@ class TaskAssignmentRepositoryTest {
         assertThat(taskAssignmentRepository.findAssignmentsByTaskId(otherTask.getId())).isEmpty();
     }
 
+    //----updatePlannedHours----
 
     /**
      * The planned hours are changed and can be read again.
@@ -372,6 +380,7 @@ class TaskAssignmentRepositoryTest {
         assertThat(taskAssignmentRepository.updatePlannedHours(task.getId(), associate.getId(), 6.5)).isFalse();
     }
 
+    //----delete----
 
     /**
      * Deleting a task removes the assignment, but the associate still exists.

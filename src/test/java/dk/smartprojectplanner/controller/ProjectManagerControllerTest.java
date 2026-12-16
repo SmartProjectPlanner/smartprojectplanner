@@ -17,17 +17,30 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * Tests for ProjectManagerController.
+ * The controller is loaded with WebMvcTest and ProjectManagerService is mocked,
+ * so the tests only cover the behavior of the controller
+ */
 @WebMvcTest(ProjectManagerController.class)
     class ProjectManagerControllerTest {
 
-        @Autowired
-        private MockMvc mockMvc;
+    @Autowired
+    private MockMvc mockMvc;
 
-        @MockitoBean
-        private ProjectManagerService projectManagerService;
+    @MockitoBean
+    private ProjectManagerService projectManagerService;
 
-        @Test
-    void loginRedirectsToDashboardAndStoresUserIdInSession() throws Exception{
+    //----LoginRedirects----
+
+    /**
+     * Verifies that a login with correct credentials redirects to the dashboard
+     * and stores the id of the project manager in the session.
+     *
+     * @throws Exception if the request cannot be performed
+     */
+    @Test
+        void loginRedirectsToDashboardAndStoresUserIdInSession() throws Exception{
             String email = "villa@denseje.dk";
             String password = "Test1234";
 
@@ -49,6 +62,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                     .andExpect(request().sessionAttribute("userId", 1));
     }
 
+    /**
+     * Verifies that a login with incorrect credentials redirects back to the login page
+     * with an error message.
+     *
+     * @throws Exception if the request cannot be performed
+     */
     @Test
     void loginRedirectsToLoginPageWhenCredentialsAreIncorrect() throws Exception {
             String email = "villa@denseje.dk";
@@ -72,7 +91,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                     ));
     }
 
+    //----showRegisterForm----
 
+    /**
+     * Verifies that the register form is shown with the "sign-up" view
+     * and an empty ProjectManager in the model.
+     *
+     * @throws Exception if the request cannot be performed
+     */
     @Test
     void showRegisterForm() throws Exception {
 
@@ -83,6 +109,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 .andExpect(model().attribute("projectManager", instanceOf(ProjectManager.class)));
     }
 
+    //----register----
+
+    /**
+     * Verifies that registering with valid data redirects to the login page
+     * and passes a project manager with the submitted name, email and password to the service.
+     *
+     * @throws Exception if the request cannot be performed
+     */
     @Test
     void register_validAccount_redirectToLogin() throws Exception {
 
@@ -101,5 +135,4 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         assertEquals("simon@gmail.com", saved.getEmail());
         assertEquals("password", saved.getPassword());
     }
-
 }

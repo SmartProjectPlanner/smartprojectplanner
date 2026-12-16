@@ -14,13 +14,18 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Controller handling web requests related to associates (project members)
+ * Delegates the business logic to AsoociateService and requires the user to be logged in as a project manager.
+ */
 @Controller
 public class AssociateController {
 
     private final AssociateService associateService;
 
     /**
-     * Creates the controller
+     * Creates the controller.
+     *
      * @param associateService the service used to CRUD associates
      */
     public AssociateController(AssociateService associateService) {
@@ -28,7 +33,8 @@ public class AssociateController {
     }
 
     /**
-     * Private helping method to check if the user is logged in by looking for the userId attribute in the session
+     * Private helping method to check if the user is logged in by looking for the userId attribute in the session.
+     *
      * @param session the session holding the id of the logged in project manager
      * @return true if a user is logged in, false otherwise.
      */
@@ -37,7 +43,8 @@ public class AssociateController {
     }
 
     /**
-     * Shows all associates
+     * Shows all associates.
+     *
      * @param session the session holding the id of the logged in project manager
      * @param model the model used by the page
      * @return redirection to login site if not logged in, else returns associates page
@@ -62,7 +69,8 @@ public class AssociateController {
     }
 
     /**
-     * Shows empty form to create associate
+     * Shows empty form to create associate.
+     *
      * @param session the session holding the id of the logged in project manager
      * @param model the model used by the page
      * @return redirection to login page if not logged in, else returns create-associate page
@@ -79,7 +87,8 @@ public class AssociateController {
     }
 
     /**
-     * Creates an associate on the create-associate page
+     * Creates an associate on the create-associate page.
+     *
      * @param associate the associate filled by the user
      * @param session the session holding the id of the logged in project manager
      * @param redirectAttributes used to send an error message to the project page
@@ -104,7 +113,8 @@ public class AssociateController {
     }
 
     /**
-     * Shows a specific associate
+     * Shows a specific associate.
+     *
      * @param id the id of the associate, used for the redirect
      * @param session the session holding the id of the logged in project manager
      * @param model the model used by the page
@@ -128,7 +138,8 @@ public class AssociateController {
     }
 
     /**
-     * Shows the specific users edit-form
+     * Shows the specific users edit-form.
+     *
      * @param id the id of the associate, used for the redirect
      * @param session the session holding the id of the logged in project manager
      * @param model the model used by the page
@@ -152,7 +163,8 @@ public class AssociateController {
     }
 
     /**
-     * Updates a specific user
+     * Updates a specific user.
+     *
      * @param id the id of the associate, used for the redirect
      * @param associate the associate filled by the user
      * @param session the session holding the id of the logged in project manager
@@ -180,7 +192,8 @@ public class AssociateController {
     }
 
     /**
-     * Deletes a specific associate
+     * Deletes a specific associate.
+     *
      * @param id the id of the associate, used for the redirect
      * @param session the session holding the id of the logged in project manager
      * @param redirectAttributes used to send an error message to the project page

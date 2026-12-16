@@ -36,6 +36,7 @@ class TaskControllerTest {
     @MockitoBean
     private SubTaskService subTaskService;
 
+    //----createTask----
 
     /**
      * A valid form is sent to the service with the logged in manager's id,
@@ -47,7 +48,7 @@ class TaskControllerTest {
     void createTask_validTask_redirectsToProject() throws Exception {
         mockMvc.perform(post("/projects/5/tasks")
                 .sessionAttr("userId", 1)
-                .param("title", "Min Opgave")
+                .param("title", "My Task")
                 .param("timeEstimate", "8")
                 .param("startDate", "2026-12-15"))
                 .andExpect(status().is3xxRedirection())
@@ -64,7 +65,7 @@ class TaskControllerTest {
      */
     @Test
     void createTask_serviceThrows_redirectedWithError() throws Exception {
-        doThrow(new IllegalArgumentException("Titel skal være udfyldt."))
+        doThrow(new IllegalArgumentException("Title must be filled out."))
                 .when(taskService).createTask(any(Task.class), eq(1));
 
         mockMvc.perform(post("/projects/5/tasks")
@@ -74,7 +75,7 @@ class TaskControllerTest {
                 .param("startDate", "2026-12-15"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/projects/5"))
-                .andExpect(flash().attribute("error", "Titel skal være udfyldt."));
+                .andExpect(flash().attribute("error", "Title must be filled out."));
     }
 
     /**
@@ -87,7 +88,7 @@ class TaskControllerTest {
     void createTask_invalidTimeEstimate_redirectWithError() throws Exception {
         mockMvc.perform(post("/projects/5/tasks")
                 .sessionAttr("userId", 1)
-                .param("title", "Min Opgave")
+                .param("title", "My Task")
                 .param("timeEstimate", "abc")
                 .param("startDate", "2026-12-15"))
                 .andExpect(status().is3xxRedirection())
@@ -139,6 +140,8 @@ class TaskControllerTest {
                 .andExpect(flash().attribute("error", "Start date must be within the subprojects start and end date."));
     }
 
+    //----updateTask----
+
     /**
      * A valid update form is sent to the service, and the user is redirected
      * to the project page. The task id comes from the URL.
@@ -149,7 +152,7 @@ class TaskControllerTest {
     void updateTask_validTask_redirectsToProject() throws Exception {
         mockMvc.perform(post("/projects/5/tasks/7/update")
                 .sessionAttr("userId", 1)
-                .param("title", "Ny titel")
+                .param("title", "New Title")
                 .param("timeEstimate", "4")
                 .param("startDate", "2026-12-20"))
                 .andExpect(status().is3xxRedirection())
@@ -178,9 +181,11 @@ class TaskControllerTest {
         verify(taskService).updateTask(any(Task.class), eq(1));
     }
 
+    //----deleteTask----
+
     /**
      * Deleting sends the task id from the URL and the manager's id to the service
-     * and the user is redirected to the project page
+     * and the user is redirected to the project page.
      *
      * @throws Exception    if the request fails
      */
@@ -211,8 +216,10 @@ class TaskControllerTest {
         verify(taskService).deleteTask(7, 1);
     }
 
+    //----showTask----
+
     /**
-     * show a task page with the specific task attributes
+     * Show a task page with the specific task attributes.
      *
      * @throws Exception if the request or response fails
      */
@@ -229,9 +236,9 @@ class TaskControllerTest {
     }
 
     /**
-     * show a task pag but throws an exception because project id does not match the tasks project id
+     * Show a task pag but throws an exception because project id does not match the tasks project id.
      *
-      * @throws Exception if the request or response fails
+     * @throws Exception if the request or response fails
      */
     @Test
     void showTask_existingTask_redirectedWithError() throws Exception {
@@ -244,8 +251,5 @@ class TaskControllerTest {
                 .andExpect(flash().attribute("error", "This task does not belong to this project. "));
 
         verify(taskService).getTaskById(3, 5, 7);
-
     }
-
-
 }

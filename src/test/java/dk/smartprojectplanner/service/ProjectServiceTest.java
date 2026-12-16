@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-
 /**
  * Unit tests for ProjectService. The repository is mocked, so no database is needed.
  */
@@ -54,6 +53,8 @@ class ProjectServiceTest {
     @InjectMocks
     private ProjectService projectService;
 
+    //----testData----
+
     /**
      * Builds a project that passes all validation rules.
      *
@@ -63,7 +64,7 @@ class ProjectServiceTest {
         Project project = new Project();
         project.setProjectManagerId(1);
         project.setTitle("My project");
-        project.setDescription("En beskrivelse");
+        project.setDescription("A Description");
         project.setStartDate(LocalDate.of(2026, 12, 1));
         project.setDeadline(LocalDate.of(2026, 12, 23));
         return project;
@@ -104,6 +105,21 @@ class ProjectServiceTest {
     }
 
     /**
+     * Private helping method to create an associate for testing
+     * @return the created associate object
+     */
+    private Associate associate() {
+        Associate associate = new Associate();
+        associate.setId(5);
+        associate.setName("Tester Torsten");
+        associate.setEmail("TT@spp.dk");
+        associate.setWorkingHoursPerDay(8.0);
+        return associate;
+    }
+
+    //----createProject----
+
+    /**
      * A valid project is passed on to the repository and saved.
      */
     @Test
@@ -139,7 +155,7 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.createProject(project));
 
-        assertEquals("Titel skal være udfyldt.", e.getMessage());
+        assertEquals("Title must be filled out.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
@@ -154,7 +170,7 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.createProject(project));
 
-        assertEquals("Titlen må højst være 100 tegn.", e.getMessage());
+        assertEquals("Title must not be greater than 100 characters.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
@@ -169,7 +185,7 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.createProject(project));
 
-        assertEquals("Beskrivelsen må højst være 250 tegn.", e.getMessage());
+        assertEquals("Description must not be greater than 250 characters.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
@@ -184,7 +200,7 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.createProject(project));
 
-        assertEquals("Startdato skal være udfyldt.", e.getMessage());
+        assertEquals("Start date must be filled out.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
@@ -199,7 +215,7 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.createProject(project));
 
-        assertEquals("Deadline skal være udfyldt.", e.getMessage());
+        assertEquals("Deadline must be filled out.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
@@ -215,12 +231,14 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.createProject(project));
 
-        assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
+        assertEquals("Deadline cannot be before the start date.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    //----delete----
+
     /**
-     * A project is deleted when the repository returns one deleted row
+     * A project is deleted when the repository returns one deleted row.
      */
     @Test
     void delete_existingProject_deletesProject() {
@@ -232,7 +250,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * An unknown project causes an exception when no row is deleted
+     * An unknown project causes an exception when no row is deleted.
      */
     @Test
     void delete_unknownProject_throwsException(){
@@ -243,12 +261,14 @@ class ProjectServiceTest {
                 () -> projectService.delete(677, 1)
         );
 
-        assertEquals("Projektet blev ikke fundet.", exception.getMessage());
+        assertEquals("The project was not found.", exception.getMessage());
         verify(projectRepository).delete(677, 1);
     }
 
+    //----getProjectById----
+
     /**
-     * A project is returned when it belongs to the project manager
+     * A project is returned when it belongs to the project manager.
      */
     @Test
     void getProjectById_projectOwnedByManager_returnsProject(){
@@ -264,7 +284,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * An unknown project causes an exception
+     * An unknown project causes an exception.
      */
     @Test
     void getProjectById_unknownProject_throwsException(){
@@ -281,7 +301,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * A project manager cannot get a project owned by another project manager
+     * A project manager cannot get a project owned by another project manager.
      */
     @Test
     void getProjectById_projectOwnedByOtherManager_throwsException(){
@@ -300,9 +320,10 @@ class ProjectServiceTest {
         verify(projectRepository).findById(10);
     }
 
+    //----getProjectsForManager----
 
     /**
-     * Projects returned for a manager shows their calculated total time estimates
+     * Projects returned for a manager shows their calculated total time estimates.
      */
     @Test
     void getProjectsForManager_setTotalTimeEstimateForEachProject(){
@@ -327,10 +348,12 @@ class ProjectServiceTest {
 
         verify(taskRepository).calculateTotalTimeEstimateByProjectId(10);
         verify(taskRepository).calculateTotalTimeEstimateByProjectId(20);
-
     }
+
+    //----getTotalTimeEstimate----
+
     /**
-     * Returns the total time estimate when the project belongs to the logged in project manager
+     * Returns the total time estimate when the project belongs to the logged in project manager.
      */
     @Test
     void getTotalTimeEstimate_ownProject_returnsTotal(){
@@ -350,7 +373,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * A project manager cant get the total time estimate for another project managers project
+     * A project manager cant get the total time estimate for another project managers project.
      */
     @Test
     void getTotalTimeEstimate_otherProjectManager_throwsException() {
@@ -370,6 +393,12 @@ class ProjectServiceTest {
         verify(taskRepository, never()).calculateTotalTimeEstimateByProjectId(anyInt());
     }
 
+    //----updateProject----
+
+    /**
+     * Verifies that updating a project with a blank title throws an exception
+     * and does not save the project.
+     */
     @Test
     void updateProject_titleIsBlankOrNull_throwsAndDoesNotSave() {
         Project project = validProject();
@@ -378,10 +407,14 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.updateProject(project, 1));
 
-        assertEquals("Titel skal være udfyldt.", e.getMessage());
+        assertEquals("Title must be filled out.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    /**
+     * Verifies that updating a project with a title greater than 100 characters throws an exception
+     * and does not save the project.
+     */
     @Test
     void updateProject_titleLengthTooLong_throwsAndDoesNotSave() {
         Project project = validProject();
@@ -390,10 +423,14 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.updateProject(project, 1));
 
-        assertEquals("Titlen må højst være 100 tegn.", e.getMessage());
+        assertEquals("Title must not be greater than 100 characters.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    /**
+     * Verifies that updating a project with a description greater than 250 characters throws an exception
+     * and does not save the project.
+     */
     @Test
     void updateProject_descriptionTooLong_throwsAndDoesNotSave() {
         Project project = validProject();
@@ -402,10 +439,14 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.updateProject(project, 1));
 
-        assertEquals("Beskrivelsen må højst være 250 tegn.", e.getMessage());
+        assertEquals("Description must not be greater than 250 characters.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    /**
+     * Verifies that updating a project with a start date throws an exception
+     * and does not save the project.
+     */
     @Test
     void updateProject_startDateNull_throwsAndDoesNotSave() {
         Project project = validProject();
@@ -414,10 +455,14 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.updateProject(project, 1));
 
-        assertEquals("Startdato skal være udfyldt.", e.getMessage());
+        assertEquals("Start date must be filled out.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    /**
+     * Verifies that updating a project without a deadline throws an exception
+     * and does not save the project.
+     */
     @Test
     void updateProject_deadlineNull_throwsAndDoesNotSave() {
         Project project = validProject();
@@ -426,10 +471,14 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.updateProject(project, 1));
 
-        assertEquals("Deadline skal være udfyldt.", e.getMessage());
+        assertEquals("Deadline must be filled out.", e.getMessage());
         verify(projectRepository,never()).save(any(Project.class));
     }
 
+    /**
+     * Verifies that updating a project with a deadline before the start date throws an exception
+     * and does not save the project.
+     */
     @Test
     void updateProject_deadlineBeforeStartDate_throwsAndDoesNotSave() {
         Project project = validProject();
@@ -439,15 +488,17 @@ class ProjectServiceTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> projectService.updateProject(project, 1));
 
-        assertEquals("Deadline kan ikke være før startdatoen.", e.getMessage());
+        assertEquals("Deadline cannot be before the start date.", e.getMessage());
         verify(projectRepository, never()).save(any(Project.class));
     }
 
+    //----addAssociate----
+
     /**
-     * Tests that an existing associate is assigned to the project managers own project
+     * Tests that an existing associate is assigned to the project managers own project.
      */
     @Test
-    void assAssociate_withValidInput_assignsAssociate(){
+    void addAssociate_withValidInput_assignsAssociate(){
         when(projectRepository.findById(10)).thenReturn(Optional.of(validProject()));
         when((associateRepository).findById(5)).thenReturn(Optional.of(associate()));
         when(projectAssociateRepository.isAssigned(10,5)).thenReturn(false);
@@ -458,7 +509,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * Tests that an unknown(not found) associate throws exception and nothing is assigned
+     * Tests that an unknown(not found) associate throws exception and nothing is assigned.
      */
     @Test
     void addAssociate_unknownAssociate_throwsAndDoesNotAssign() {
@@ -473,7 +524,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * Tests that an associate already on a project throws exception and is not assigned again
+     * Tests that an associate already on a project throws exception and is not assigned again.
      */
     @Test
     void addAssociate_alreadyAssigned_throwsAndDoesNotAssignAgain() {
@@ -517,6 +568,8 @@ class ProjectServiceTest {
         verify(projectAssociateRepository, never()).assign(anyInt(), anyInt());
     }
 
+    //----removeAssociate----
+
     /**
      * Tests that an associate on the project is removed correctly from it.
      */
@@ -558,6 +611,8 @@ class ProjectServiceTest {
         verify(projectAssociateRepository, never()).unassign(anyInt(), anyInt());
     }
 
+    //----getAssociates----
+
     /**
      * Tests that the associates on the manager's own project are returned.
      */
@@ -572,7 +627,6 @@ class ProjectServiceTest {
         assertEquals(1, result.size());
         assertEquals("TT@spp.dk", result.getFirst().getEmail());
     }
-
 
     /**
      * Tests that a project without associates throws a custom exception.
@@ -602,18 +656,7 @@ class ProjectServiceTest {
         verify(projectAssociateRepository, never()).findAssociatesByProjectId(anyInt());
     }
 
-    /**
-     * Private helping method to create an associate for testing
-     * @return the created associate object
-     */
-    private Associate associate() {
-        Associate associate = new Associate();
-        associate.setId(5);
-        associate.setName("Tester Torsten");
-        associate.setEmail("TT@spp.dk");
-        associate.setWorkingHoursPerDay(8.0);
-        return associate;
-    }
+    //----getProjectsForManager----
 
     /**
      * A project without tasks is not planned.
@@ -656,7 +699,7 @@ class ProjectServiceTest {
     }
 
     /**
-     * One done task out of two gives a progress of 50 percent.
+     * One done task out of two gives progress of 50 percent.
      */
     @Test
     void getProjectsForManager_halfOfTasksDone_progressIsFifty() {

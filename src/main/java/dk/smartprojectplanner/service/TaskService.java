@@ -132,7 +132,7 @@ public class TaskService {
     }
 
     /**
-     * Finds all tasks in a subproject owned by the logged in project manager
+     * Finds all tasks in a subproject owned by the logged in project manager.
      *
      * @param subprojectId     the id of the subproject
      * @param projectManagerId the id of the logged in project manager
@@ -151,7 +151,7 @@ public class TaskService {
 
     /**
      * Calculates the required daily hours for a task based on
-     * the project deadline or the subproject end date
+     * the project deadline or the subproject end date.
      *
      * @param task the task to calculate the required daily hours for
      * @param projectManagerId the id of the logged in project manager
@@ -164,7 +164,7 @@ public class TaskService {
     }
 
     /**
-     * Calculates the daily number of hours required to complete a task before the relevant end date
+     * Calculates the daily number of hours required to complete a task before the relevant end date.
      *
      * @param task            the task with the start date and time estimate
      * @param relevantEndDate the projects deadline or subprojects end date
@@ -182,8 +182,8 @@ public class TaskService {
 
     /**
      * Calculates the expected end date for a task and finds whether the task is expected
-     * to go over its relevant end date
-     * If the task is delayed the missing planned hours are calculated
+     * to go over its relevant end date.
+     * If the task is delayed the missing planned hours are calculated.
      *
      * @param task the task to calculate planning status for
      * @param projectManagerId the id of the logged in project manager
@@ -216,30 +216,28 @@ public class TaskService {
         }
     }
 
-
     /**
-     * Finds task by task id and validates if the tasks project id matches the actual project id
+     * Finds task by task id and validates if the tasks project id matches the actual project id.
      *
      * @param projectId        the id of the project, used for validating if the task project id matches the actual project id
      * @param taskId           the id of the task, used for calling repository method findById
      * @param projectManagerId the id of the project manager, used for getOwnedProject method which
-     *                         validates if the manager id matches to the project matches the manager id of the logged in user
+     *                         validates if the manager id matches to the project matches the manager id of the logged-in user
      * @return the task object from repository
      * @throws IllegalArgumentException if the project id of task does not match actual project id
      */
     public Task getTaskById(int projectId, int taskId, int projectManagerId) {
 
-        Task task = taskRepository.findById(taskId).orElseThrow(() -> new IllegalArgumentException("task could not be found. "));
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new IllegalArgumentException("The task could not be found."));
 
         getOwnedProject(task.getProjectId(), projectManagerId);
 
         if (task.getProjectId() != projectId) {
-            throw new IllegalArgumentException("This task does not belong to this project. ");
+            throw new IllegalArgumentException("This task does not belong to this project.");
         }
 
         return task;
     }
-
 
     /**
      * Assigns an associate to a task with a number of planned hours per day.
@@ -328,7 +326,13 @@ public class TaskService {
     }
 
     /**
-     * Finds a task and checks that its project belongs to the project manager.
+     * Finds a task and cheks that it belongs to a project owned by the given project manager.
+     *
+     * @param taskId            the id of the task to find
+     * @param projectManagerId  the id of the project manager wgo must own the task's project
+     * @return                  the task, if it exists and belongs to a project owned by the project manager
+     * @throws IllegalArgumentException if the task does not exist, or if the project manager
+     *                                  does not own the project the task belongs to
      */
     private Task getOwnedTask(int taskId, int projectManagerId) {
         Optional<Task> optionalTask = taskRepository.findById(taskId);
@@ -344,7 +348,11 @@ public class TaskService {
     }
 
     /**
-     * Finds an associate, or throws an exception if the associate does not exist.
+     * Finds an associate by id.
+     *
+     * @param associateId   the id of the associate to find
+     * @return              the associate with the given id
+     * @throws IllegalArgumentException if no associate with the given id exists
      */
     private Associate getAssociate(int associateId) {
         Optional<Associate> optionalAssociate = associateRepository.findById(associateId);
@@ -355,9 +363,13 @@ public class TaskService {
         return optionalAssociate.get();
     }
 
-
     /**
-     * An associate's planned hours on one task cannot be higher than the associate's daily working hours.
+     * Checks that the planned hours per day do not exceed the daily working hours of the associate.
+     *
+     * @param plannedHoursPerDay the number of hours per day the associate is planned to work
+     * @param associate          the associates whose daily capacity is checked against
+     * @throws IllegalArgumentException if the planned hours per day are higher than the associate's
+     *                                  working hours per day
      */
     private void checkAssociateDailyCapacity(double plannedHoursPerDay, Associate associate) {
         if (plannedHoursPerDay > associate.getWorkingHoursPerDay()) {
@@ -438,7 +450,10 @@ public class TaskService {
     }
 
     /**
-     * Adds up the planned hours per day of all associates on a task.
+     * Calculates the total planned hours per day on a task, summed across all associates assigned to it.
+     *
+     * @param task  the task to calculate the total planned hours for
+     * @return      the sum of the planned hours per day of all assignments on the task, 0 if there are none
      */
     private double getTotalPlannedHours(Task task) {
         double total = 0;
@@ -450,7 +465,11 @@ public class TaskService {
     }
 
     /**
-     * Finds the planned hours per day of one associate on a task, or 0 if the associate is not on the task.
+     * Finds the planne hours per day an associate is assigned to work on a task.
+     *
+     * @param task      the task to look up the assignment on
+     * @param associate the associate whose planned hours are found
+     * @return          the associate's planned hours per day on the task, 0 if there are none
      */
     private double getHoursForAssociate(Task task, Associate associate) {
         for (TaskAssignment assignment : taskAssignmentRepository.findAssignmentsByTaskId(task.getId())) {
@@ -462,8 +481,14 @@ public class TaskService {
     }
 
     /**
-     * Adds up the associate's planned hours on the other tasks that are active on the given day.
-     * A task is active from its start date to its expected end date.
+     * Calculates how many hours per day an associate is already planned to work on other tasks on a given day.
+     * Only tasks that have started and not yet ended on the given day are counted.
+     *
+     * @param day           the day to calculate the hours for
+     * @param otherTasks    the associate's other tasks, used for their start dates
+     * @param otherEndDates the end dates of the other tasks, in the same order as otherTasks
+     * @param otherHours    the planned hours per day on the other tasks, in the same order as otherTasks
+     * @return              the total planned hours on other tasks on the given day, 0 if there are none
      */
     private double getHoursOnOtherTasks(LocalDate day, List<Task> otherTasks,
                                         List<LocalDate> otherEndDates, List<Double> otherHours) {
@@ -481,8 +506,11 @@ public class TaskService {
     }
 
     /**
-     * Finds the associate's unfinished tasks, except the task we are planning on.
-     * The task itself is left out, because its plan is calculated from the new hours.
+     * Finds the unfinished tasks assigned to an associate, excluding the given task.
+     *
+     * @param task      the task to exclude from the result
+     * @param associate the associate whose assigned tasks are found
+     * @return          a list of the associate's other unfinished tasks, empty if there are none
      */
     private List<Task> getOtherTasksForAssociate(Task task, Associate associate) {
         List<Task> otherTasks = new ArrayList<>();
@@ -496,8 +524,8 @@ public class TaskService {
     }
 
     /**
-     * Finds the relevant end date for a task
-     * Uses the project deadline or the subproject end date depending on the tasks location
+     * Finds the relevant end date for a task.
+     * Uses the project deadline or the subproject end date depending on the tasks location.
      *
      * @param task the task to find the relevant end date for
      * @param projectManagerId the id of the logged in project manager
@@ -523,7 +551,7 @@ public class TaskService {
     }
 
     /**
-     * Calculates the number of planned hours missing before the relevant end date
+     * Calculates the number of planned hours missing before the relevant end date.
      *
      * @param task the task to calculate missing hours for
      * @param relevantEndDate the project deadline or subproject end date
