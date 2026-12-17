@@ -1,0 +1,1501 @@
+/* ==========================================
+   SMART PROJECT PLANNER
+   ========================================== */
+
+:root {
+    --background: #090f1d;
+    --navbar: #10192c;
+    --box: #152139;
+    --box-hover: #1b2b48;
+    --input: #0d1729;
+    --border: #2a3b59;
+
+    --primary: #82aaff;
+    --primary-hover: #a4c2ff;
+
+    --text: #f1f5ff;
+    --secondary-text: #a4b4d0;
+
+    --success: #56d9a3;
+    --success-background: #103c34;
+
+    --error: #ff8296;
+    --error-background: #421f32;
+
+    --warning: #ffca70;
+    --warning-background: #42321d;
+
+    --radius: 16px;
+    --shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+
+    color-scheme: dark;
+}
+
+
+/* ==========================================
+   GENERAL STYLING
+   ========================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
+    background-color: var(--background);
+    color: var(--text);
+
+    font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Arial, sans-serif;
+
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+main {
+    width: 90%;
+    max-width: 1250px;
+    margin: 40px auto;
+    flex: 1;
+    min-width: 0;
+}
+
+h1, h2, h3, h4 {
+    color: var(--text);
+    font-weight: 650;
+    letter-spacing: -0.5px;
+    margin-top: 0;
+}
+
+h1 {
+    font-size: 36px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    font-size: 25px;
+    margin-top: 35px;
+    margin-bottom: 18px;
+}
+
+h3 {
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+h4 {
+    font-size: 17px;
+}
+
+p {
+    color: var(--secondary-text);
+    margin: 8px 0;
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+a:hover {
+    color: var(--primary-hover);
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 25px 0;
+}
+
+::selection {
+    background-color: #4266af;
+    color: white;
+}
+
+
+/* ==========================================
+   NAVIGATION BAR
+   ========================================== */
+
+.navbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 18px 5%;
+
+    background-color: var(--navbar);
+    border-bottom: 1px solid var(--border);
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+.navbar > a:first-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-right: auto;
+
+    color: white;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+}
+
+
+/* Logo */
+
+.navbar > a:first-child::before {
+    content: "";
+
+    width: 36px;
+    height: 36px;
+
+    border-radius: 11px;
+
+    background:
+            linear-gradient(white 0 0)
+            8px 18px / 5px 10px,
+
+            linear-gradient(white 0 0)
+            15px 13px / 5px 15px,
+
+            linear-gradient(white 0 0)
+            22px 8px / 5px 20px,
+
+            #5078ee;
+
+    background-repeat: no-repeat;
+}
+
+.navbar-button {
+    padding: 10px 18px;
+
+    color: var(--secondary-text);
+    background-color: transparent;
+
+    border: none;
+    border-radius: 9px;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.navbar-button:hover {
+    background-color: #23375c;
+    color: white;
+}
+
+.navbar form {
+    margin: 0;
+}
+
+.navbar form button {
+    background-color: #202f4c;
+    border: 1px solid #354969;
+    color: white;
+}
+
+.navbar form button:hover {
+    background-color: #422438;
+    border-color: #824057;
+    color: var(--error);
+    transform: none;
+    box-shadow: none;
+}
+
+
+/* ==========================================
+   BUTTONS
+   ========================================== */
+
+button,
+.button,
+.dashboard-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 12px 22px;
+
+    background-color: var(--primary);
+    color: #0c1933;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 650;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+button:hover,
+.button:hover,
+.dashboard-button:hover {
+    background-color: var(--primary-hover);
+    color: #0c1933;
+
+    transform: translateY(-2px);
+
+    box-shadow: 0 5px 15px rgba(100, 145, 255, 0.2);
+}
+
+button:active,
+.button:active {
+    transform: translateY(0);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* Delete and remove buttons */
+
+form[action*="/delete"] button,
+form[action*="/remove"] button {
+    background-color: var(--error-background);
+    color: var(--error);
+    border: 1px solid #71364a;
+}
+
+form[action*="/delete"] button:hover,
+form[action*="/remove"] button:hover {
+    background-color: #682b42;
+    color: white;
+    box-shadow: none;
+}
+
+
+/* Cancel buttons */
+
+button[onclick*="close"] {
+    background-color: #263650;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+button[onclick*="close"]:hover {
+    background-color: #354969;
+    box-shadow: none;
+}
+
+
+/* ==========================================
+   HOME PAGE
+   ========================================== */
+
+.home-intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 60vh;
+    padding: 60px 30px;
+
+    background:
+            radial-gradient(
+                    ellipse at top right,
+                    #263e76,
+                    transparent 65%
+            ),
+            var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: 24px;
+
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+.home-intro::before {
+    content: "Smart Project Planner";
+
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 750;
+
+    letter-spacing: -2px;
+    line-height: 1.2;
+
+    color: var(--text);
+    margin-bottom: 35px;
+}
+
+.home-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+}
+
+.home-buttons .button {
+    padding: 15px 32px;
+    font-size: 16px;
+}
+
+.home-buttons .button:last-child {
+    background-color: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+}
+
+.home-buttons .button:last-child:hover {
+    background-color: #23375c;
+}
+
+
+/* Hide home page image */
+
+.home-image,
+.home-intro img,
+img[src*="forside.jpg" i] {
+    display: none !important;
+}
+
+
+/* ==========================================
+   DASHBOARD
+   ========================================== */
+
+.dashboard-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+
+    padding: 45px;
+
+    background:
+            radial-gradient(
+                    ellipse at bottom right,
+                    #344d91,
+                    transparent 65%
+            ),
+            linear-gradient(
+                    120deg,
+                    #172846,
+                    #1a3060
+            );
+
+    border: 1px solid #354e7e;
+    border-radius: 20px;
+
+    box-shadow: var(--shadow);
+    margin-bottom: 35px;
+}
+
+.dashboard-intro span {
+    display: block;
+
+    color: #a9c5ff;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: 2px;
+
+    margin-bottom: 10px;
+}
+
+.dashboard-intro h1 {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+.dashboard-intro p {
+    max-width: 600px;
+    color: #c0cee9;
+}
+
+.dashboard-button {
+    background-color: #e4edff;
+    padding: 14px 25px;
+    white-space: nowrap;
+}
+
+.dashboard-button::before {
+    content: "+";
+    font-size: 22px;
+    line-height: 1;
+}
+
+
+/* ==========================================
+   PROJECT AND ASSOCIATE CARDS
+   ========================================== */
+
+.project-list ul,
+.associate-list ul {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+
+    gap: 22px;
+
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.project-list li,
+.associate-list li {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    padding: 26px;
+
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: 18px;
+
+    box-shadow: var(--shadow);
+
+    transition: all 0.25s ease;
+    overflow-wrap: anywhere;
+}
+
+.project-list li:hover,
+.associate-list li:hover {
+    background-color: var(--box-hover);
+    border-color: #5578be;
+
+    transform: translateY(-4px);
+
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+
+/* Folder icon */
+
+.project-list li::before {
+    content: "";
+
+    display: block;
+
+    width: 38px;
+    height: 30px;
+
+    margin-bottom: 22px;
+
+    background: linear-gradient(
+            165deg,
+            #527ce5 40%,
+            #9dbaff 41%
+    );
+
+    clip-path: polygon(
+            0 0,
+            40% 0,
+            55% 18%,
+            100% 18%,
+            100% 100%,
+            0 100%
+    );
+
+    border-radius: 5px;
+}
+
+.project-list h3 {
+    font-size: 22px;
+    color: var(--text);
+    margin-bottom: 10px;
+}
+
+.project-list h3:hover {
+    color: var(--primary);
+}
+
+.project-list li > p:first-of-type {
+    min-height: 55px;
+
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.project-list li > p:not(:first-of-type),
+.associate-list li > p {
+    padding: 12px 15px;
+    margin: 5px 0;
+
+    background-color: var(--input);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    font-size: 14px;
+}
+
+.project-list li > p span {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.project-list > p,
+.associate-list > p {
+    background-color: var(--box);
+
+    padding: 45px;
+    text-align: center;
+
+    border: 1px dashed #44577b;
+    border-radius: var(--radius);
+}
+
+
+/* ==========================================
+   PROJECT PROGRESS BAR
+   ========================================== */
+
+progress {
+    display: block;
+
+    width: 100%;
+    height: 9px;
+
+    margin: 12px 0;
+
+    appearance: none;
+
+    border: none;
+    border-radius: 20px;
+
+    overflow: hidden;
+
+    background-color: #2a3958;
+}
+
+progress::-webkit-progress-bar {
+    background-color: #2a3958;
+    border-radius: 20px;
+}
+
+progress::-webkit-progress-value {
+    background: linear-gradient(
+            90deg,
+            #527ce5,
+            #94b5ff
+    );
+
+    border-radius: 20px;
+}
+
+progress::-moz-progress-bar {
+    background-color: #82aaff;
+    border-radius: 20px;
+}
+
+progress[value="100"]::-webkit-progress-value {
+    background: var(--success);
+}
+
+
+/* ==========================================
+   PROJECT OVERVIEW
+   ========================================== */
+
+.project-overview {
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: 20px;
+
+    padding: 30px;
+    margin-top: 15px;
+    margin-bottom: 25px;
+
+    box-shadow: var(--shadow);
+}
+
+.project-overview h1 {
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.project-overview > p {
+    margin-bottom: 25px;
+    overflow-wrap: anywhere;
+}
+
+
+/* Project information boxes */
+
+.project-information {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    margin-bottom: 25px;
+}
+
+.project-information p {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+
+    min-width: 180px;
+
+    background-color: var(--input);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    padding: 20px;
+    margin: 0;
+
+    font-size: 14px;
+}
+
+.project-information p:hover {
+    border-color: #46649b;
+}
+
+.project-information span {
+    color: var(--text);
+
+    font-size: 19px;
+    font-weight: 600;
+
+    margin-top: 8px;
+}
+
+
+/* Project action buttons */
+
+.project-overview > form {
+    display: inline-block;
+    margin-left: 12px;
+}
+
+.project-overview > a {
+    display: inline-block;
+
+    background-color: #23375c;
+    color: var(--primary);
+
+    padding: 12px 22px;
+
+    border: 1px solid #3c5687;
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.project-overview > a:hover {
+    background-color: #304976;
+}
+
+
+/* ==========================================
+   PROJECT AND TASK DETAILS
+   ========================================== */
+
+main > p:not(.error):not(.success):not(.warning):not(:empty) {
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    padding: 15px 20px;
+    margin-bottom: 12px;
+}
+
+main > p span {
+    color: var(--text);
+    font-weight: 600;
+}
+
+main > h2 {
+    background-color: var(--box);
+
+    padding: 20px 25px;
+
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 12px;
+}
+
+main > button {
+    margin-bottom: 18px;
+}
+
+main > a {
+    display: inline-block;
+    margin: 12px 0;
+}
+
+main > form:not(:has(input:not([type="hidden"]))) {
+    margin: 12px 0;
+}
+
+
+/* ==========================================
+   SUBPROJECTS
+   ========================================== */
+
+.subproject {
+    padding: 28px;
+    margin: 20px 0;
+
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    box-shadow: var(--shadow);
+}
+
+.subproject h3 {
+    color: var(--primary);
+    margin-bottom: 18px;
+}
+
+.subproject > p {
+    background-color: var(--input);
+
+    padding: 12px 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.subproject > form {
+    display: inline-block;
+}
+
+.subproject > button,
+.subproject > form button {
+    margin: 10px 5px 10px 0;
+}
+
+.subproject-task {
+    background-color: var(--input);
+
+    padding: 20px;
+    margin-top: 18px;
+
+    border: 1px solid var(--border);
+    border-left: 4px solid #759bff;
+    border-radius: 12px;
+}
+
+.subproject-task h4 {
+    margin-bottom: 10px;
+}
+
+
+/* ==========================================
+   FORMS
+   ========================================== */
+
+main > form:has(input:not([type="hidden"])),
+body > form:has(input:not([type="hidden"])) {
+    width: 100%;
+    max-width: 550px;
+
+    margin: 30px auto;
+    padding: 38px;
+
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: 20px;
+
+    box-shadow: var(--shadow);
+}
+
+main:has(> form input:not([type="hidden"])) > h1,
+body > h1 {
+    text-align: center;
+    margin-top: 30px;
+}
+
+label {
+    display: block;
+    margin-bottom: 7px;
+
+    color: #dce6fa;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+input:not([type="hidden"]):not([type="checkbox"]),
+textarea,
+select {
+    display: block;
+
+    width: 100%;
+
+    padding: 14px 16px;
+    margin-top: 7px;
+    margin-bottom: 22px;
+
+    background-color: var(--input);
+    color: var(--text);
+
+    border: 1px solid #3a4e70;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 15px;
+
+    outline: none;
+
+    transition: all 0.2s ease;
+}
+
+input:not([type="hidden"]):not([type="checkbox"]):hover,
+textarea:hover,
+select:hover {
+    border-color: #5a739e;
+}
+
+input:not([type="hidden"]):not([type="checkbox"]):focus,
+textarea:focus,
+select:focus {
+    border-color: var(--primary);
+    background-color: #101d35;
+
+    box-shadow: 0 0 0 4px rgba(130, 170, 255, 0.14);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #7185a6;
+}
+
+textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+input[type="date"] {
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+
+    accent-color: var(--primary);
+
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+select {
+    cursor: pointer;
+}
+
+option {
+    background-color: var(--input);
+    color: var(--text);
+}
+
+main > form:has(input:not([type="hidden"])) button,
+body > form:has(input:not([type="hidden"])) button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px;
+}
+
+form br {
+    display: none;
+}
+
+
+/* ==========================================
+   DIALOGS
+   ========================================== */
+
+dialog {
+    width: 90%;
+    max-width: 520px;
+    max-height: 85vh;
+
+    margin: auto;
+    padding: 35px;
+
+    background-color: var(--box);
+    color: var(--text);
+
+    border: 1px solid #35496d;
+    border-radius: 20px;
+
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.5);
+
+    overflow-y: auto;
+}
+
+dialog::backdrop {
+    background-color: rgba(3, 8, 20, 0.75);
+    backdrop-filter: blur(7px);
+}
+
+dialog[open] {
+    animation: openDialog 0.2s ease-out;
+}
+
+@keyframes openDialog {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+dialog h2,
+dialog h3 {
+    margin-top: 0;
+    margin-bottom: 25px;
+    padding-bottom: 18px;
+
+    border-bottom: 1px solid var(--border);
+
+    font-size: 24px;
+}
+
+dialog form {
+    padding: 0;
+    margin: 0;
+
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+
+dialog button {
+    margin-top: 10px;
+    margin-right: 6px;
+}
+
+
+/* ==========================================
+   TABLES
+   ========================================== */
+
+table {
+    width: 100%;
+
+    margin: 25px 0;
+
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-spacing: 0;
+    border-radius: var(--radius);
+
+    overflow: hidden;
+
+    box-shadow: var(--shadow);
+}
+
+thead {
+    background-color: #203150;
+}
+
+th {
+    padding: 18px 14px;
+
+    background-color: #304b78;
+    color: #ffffff;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    text-align: left;
+
+    border-right: 2px solid #152139;
+    border-bottom: 3px solid #82aaff;
+}
+
+td {
+    padding: 16px 14px;
+
+    border-top: 1px solid var(--border);
+
+    color: #d3def2;
+
+    font-size: 14px;
+    vertical-align: top;
+}
+
+tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+tbody tr:hover {
+    background-color: var(--box-hover);
+}
+
+td button,
+td .button {
+    padding: 8px 13px;
+    margin: 3px 0;
+
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+td form {
+    margin: 5px 0;
+}
+
+td ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+td li {
+    background-color: var(--input);
+
+    padding: 12px;
+    margin-bottom: 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+td li input[type="number"] {
+    min-width: 90px;
+    margin-bottom: 8px;
+}
+
+body > table {
+    width: 90%;
+    margin: 35px auto;
+}
+
+
+/* ==========================================
+   ASSOCIATES
+   ========================================== */
+
+.associate-list {
+    width: 90%;
+    max-width: 1250px;
+
+    margin: 30px auto;
+}
+
+.associate-list li {
+    padding: 25px;
+}
+
+.associate-list li a p {
+    color: var(--text);
+
+    font-size: 18px;
+    font-weight: 600;
+
+    margin-bottom: 18px;
+}
+
+.associate-details {
+    background-color: var(--box);
+
+    padding: 30px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    box-shadow: var(--shadow);
+}
+
+body > .button {
+    align-self: flex-start;
+    margin: 30px 5% 0;
+}
+
+
+/* Associates assigned to a project */
+
+.project-associates ul {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(280px, 1fr));
+
+    gap: 16px;
+
+    list-style: none;
+    padding: 0;
+    margin-top: 22px;
+}
+
+.project-associates li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+
+    background-color: var(--input);
+
+    padding: 20px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+.project-associates li span:first-child {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.project-associates li span:nth-child(2) {
+    color: var(--secondary-text);
+    font-size: 14px;
+}
+
+.project-associates li form {
+    margin-top: auto;
+}
+/* ==========================================
+   ERROR AND SUCCESS MESSAGES
+   ========================================== */
+
+.error {
+    display: block;
+
+    padding: 15px 20px;
+    margin: 15px 0;
+
+    background-color: var(--error-background);
+    color: var(--error);
+
+    border: 1px solid #79394e;
+    border-left: 4px solid var(--error);
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.error::before {
+    content: "!";
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 20px;
+    height: 20px;
+
+    margin-right: 10px;
+
+    border: 1px solid var(--error);
+    border-radius: 50%;
+
+    font-weight: 700;
+}
+
+.success {
+    padding: 15px 20px;
+    margin: 15px 0;
+
+    background-color: var(--success-background);
+    color: var(--success);
+
+    border: 1px solid #286451;
+    border-left: 4px solid var(--success);
+    border-radius: 10px;
+
+    font-weight: 500;
+}
+
+.success::before {
+    content: "\2713";
+    margin-right: 10px;
+}
+
+.warning {
+    padding: 15px 20px;
+
+    background-color: var(--warning-background);
+    color: var(--warning);
+
+    border: 1px solid #795d30;
+    border-left: 4px solid var(--warning);
+    border-radius: 10px;
+}
+
+.error:empty,
+.success:empty {
+    display: none;
+}
+
+input:user-invalid,
+textarea:user-invalid {
+    border-color: var(--error) !important;
+}
+
+
+/* ==========================================
+   STATUS LABELS
+   ========================================== */
+
+.status-on-track,
+.status-at-risk,
+.status-not-planned {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 6px 12px;
+
+    border-radius: 20px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-on-track::before,
+.status-at-risk::before,
+.status-not-planned::before {
+    content: "";
+
+    width: 7px;
+    height: 7px;
+
+    background-color: currentColor;
+    border-radius: 50%;
+}
+
+.status-on-track {
+    background-color: #103c34;
+    color: #62e5af;
+}
+
+.status-at-risk {
+    background-color: #49351e;
+    color: #ffca70;
+}
+
+.status-not-planned {
+    background-color: #342956;
+    color: #c7a6ff;
+}
+
+
+/* ==========================================
+   COLLAPSIBLE SECTIONS
+   ========================================== */
+
+main > details {
+    background-color: var(--box);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    margin-bottom: 18px;
+
+    box-shadow: var(--shadow);
+}
+
+main > details > summary {
+    padding: 20px 25px;
+
+    color: var(--text);
+
+    font-size: 21px;
+    font-weight: 600;
+
+    cursor: pointer;
+    border-radius: var(--radius);
+
+    transition: background-color 0.2s ease;
+}
+
+main > details > summary:hover {
+    background-color: var(--box-hover);
+}
+
+main > details[open] > summary {
+    border-bottom: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+}
+
+.section-content {
+    padding: 25px;
+    overflow-x: auto;
+}
+
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+
+    gap: 25px;
+
+    margin-top: auto;
+    padding: 25px 5%;
+
+    background-color: var(--navbar);
+    border-top: 1px solid var(--border);
+}
+
+.footer p {
+    margin: 0;
+
+    color: #8294b5;
+    font-size: 13px;
+}
+
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 1100px) {
+
+    table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 900px) {
+
+    .navbar {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .navbar > a:first-child {
+        width: 100%;
+        justify-content: center;
+        margin-bottom: 10px;
+    }
+
+    .dashboard-intro {
+        flex-direction: column;
+        align-items: flex-start;
+
+        padding: 30px;
+    }
+
+    .footer {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .project-overview {
+        padding: 24px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    main {
+        width: 92%;
+        margin: 25px auto;
+    }
+
+    h1 {
+        font-size: 28px;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    .navbar {
+        gap: 5px;
+    }
+
+    .navbar-button {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .dashboard-intro {
+        padding: 25px;
+    }
+
+    .dashboard-intro h1 {
+        font-size: 32px;
+    }
+
+    .home-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .project-list ul,
+    .associate-list ul {
+        grid-template-columns: 1fr;
+    }
+
+    .project-overview {
+        padding: 20px;
+    }
+
+    .project-information p {
+        min-width: 100%;
+        padding: 15px;
+    }
+
+    .project-information span {
+        font-size: 17px;
+    }
+
+    .project-overview > form {
+        margin: 12px 0 0;
+        display: block;
+    }
+
+    main > form:has(input:not([type="hidden"])),
+    body > form:has(input:not([type="hidden"])) {
+        padding: 22px;
+    }
+
+    dialog {
+        padding: 22px;
+    }
+
+    .subproject {
+        padding: 20px;
+    }
+
+    .section-content {
+        padding: 15px;
+    }
+}
+
+
+/* END OF SMART PROJECT PLANNER CSS */

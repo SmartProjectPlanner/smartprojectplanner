@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Project</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <a th:href="@{/}"> Smart Project Planner</a>
+    <a th:href="@{/dashboard}" class="navbar-button"> Dashboard</a>
+    <a th:href="@{/projects}" class="navbar-button"> Projects</a>
+    <a th:href="@{/associates}" class="navbar-button"> Associates</a>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="navbar-button">Logout</button>
+    </form>
+</nav>
+
+<main>
+    <a th:href="@{/dashboard}">Back to Dashboard</a>
+
+    <div class="project-overview">
+    <h1 th:text="${project.title}">Project Title</h1>
+
+    <p th:text="${project.description}">Project Description</p>
+    <div class="project-information">
+    <p>
+        Start:
+        <span th:text="${project.startDate}">2026-12-01</span>
+    </p>
+    <p>
+        Deadline:
+        <span th:text="${project.deadline}">2026-12-31</span>
+    </p>
+
+    <p>Total time estimate:
+        <span th:text="${#numbers.formatDecimal(projectTotalTimeEstimate,1,2)}">0.00</span>
+        hours
+    </p>
+
+    <p th:if="${project.status != null}">Status: <span th:text="${project.status.label}">On track</span></p>
+    </p>
+    </div>
+
+
+    <a th:href="@{/editForm/{id}(id=${project.id})}">
+        Edit your current project
+    </a>
+
+    <form th:action="@{/projects/{id}/delete(id=${project.id})}"
+          method="post"
+          onsubmit="return confirm('Are you sure you want to delete this project?');">
+
+        <button type="submit">Delete Project</button>
+    </form>
+    </div>
+
+
+    <p th:if="${error}" th:text="${error}" class="error"></p>
+    <p th:if="${successMessage}" th:text="${successMessage}"></p>
+
+    <details>
+        <summary>Subprojects</summary>
+
+        <div class="section-content">
+
+    <button type="button" class="button"
+            onclick="document.getElementById('create-subproject-dialog').showModal()">Create Subproject</button>
+
+    <dialog id="create-subproject-dialog">
+        <h3>Create Subproject</h3>
+        <form th:action="@{/projects/{id}/subprojects(id=${project.id})}" method="post">
+            <label>Title
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+            <label>Description
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label>Start date
+                <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <label>End date
+                <input type="date" name="endDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <button type="submit" class="button">Create</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        </form>
+    </dialog>
+
+    <p th:if="${#lists.isEmpty(subprojects)}">There are no subprojects yet.</p>
+
+    <section class="subproject" th:each="sp : ${subprojects}">
+        <h3>Subproject:
+        <a th:href="@{/projects/{projectId}/subprojects/{subProjectId}(projectId=${project.id}, subProjectId=${sp.id})}"
+        th:text="${sp.title}">Subproject Title</a></h3>
+        <p th:if="${sp.description != null}">
+            Description: <span th:text="${sp.description}">Description</span>
+        </p>
+        <p>
+            Start: <span th:text="${sp.startDate}">2026-12-01</span>
+        </p>
+        <p>
+            End: <span th:text="${sp.endDate}">2026-12-31</span>
+        </p>
+        <button type="button"
+                th:onclick="|document.getElementById('edit-subproject-${sp.id}').showModal()|">Edit</button>
+
+        <form th:action="@{/projects/{pid}/subprojects/{sid}/delete(pid=${project.id}, sid=${sp.id})}"
+              method="post"
+              onsubmit="return confirm('Are you sure you want to delete this subproject? Its tasks are deleted too.');">
+            <button type="submit">Delete</button>
+        </form>
+
+        <dialog th:id="'edit-subproject-' + ${sp.id}">
+            <h3>Edit Subproject</h3>
+            <form th:action="@{/projects/{pid}/subprojects/{sid}/update(pid=${project.id}, sid=${sp.id})}"
+                  method="post">
+                <label>Title
+                    <input type="text" name="title" th:value="${sp.title}" maxlength="100" required>
+                </label>
+                <label>Description
+                    <textarea name="description" maxlength="250" th:text="${sp.description}"></textarea>
+                </label>
+                <label>Start date
+                    <input type="date" name="startDate" th:value="${sp.startDate}"
+                           th:min="${project.startDate}" th:max="${project.deadline}" required>
+                </label>
+                <label>End date
+                    <input type="date" name="endDate" th:value="${sp.endDate}"
+                           th:min="${project.startDate}" th:max="${project.deadline}" required>
+                </label>
+                <button type="submit" class="button">Save</button>
+                <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+            </form>
+        </dialog>
+        <p>Tasks in this subproject:</p>
+        <th:block th:each="t : ${tasks}">
+            <article class="subproject-task"
+                     th:if="${t.subprojectId != null and t.subprojectId == sp.id}">
+                <h4>Task: <span th:text="${t.title}">Title</span></h4>
+                <p>Description: <span th:text="${t.description}">Description</span></p>
+                <p>Hours: <span th:text="${t.timeEstimate}">0</span></p>
+                <p>Start: <span th:text="${t.startDate}">2026-01-01</span></p>
+            </article>
+        </th:block>
+    </section>
+        </div>
+    </details>
+
+    <details>
+        <summary>Tasks</summary>
+        <div class="section-content">
+
+    <button type="button" class="button"
+            onclick="document.getElementById('create-task-dialog').showModal()">Create Task</button>
+
+    <dialog id="create-task-dialog">
+        <h3>Create Task</h3>
+        <form th:action="@{/projects/{id}/tasks(id=${project.id})}" method="post">
+            <label>Title
+                <input type="text" name="title" maxlength="100" required>
+            </label>
+            <label>Description
+                <textarea name="description" maxlength="250"></textarea>
+            </label>
+            <label>Time Estimate (hours)
+                <input type="number" name="timeEstimate" step="0.01" min="0.01" max="99999.99" required>
+            </label>
+            <label>Start date
+                <input type="date" name="startDate" th:min="${project.startDate}" th:max="${project.deadline}" required>
+            </label>
+            <label>Subproject (optional)
+                <select name="subprojectId">
+                    <option value="">No subproject</option>
+                    <option th:each="sp : ${subprojects}" th:value="${sp.id}" th:text="${sp.title}">Subproject</option>
+                </select>
+            </label>
+            <button type="submit" class="button">Create</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        </form>
+    </dialog>
+
+    <p th:if="${#lists.isEmpty(tasks)}">There are no tasks yet.</p>
+
+    <table th:unless="${#lists.isEmpty(tasks)}">
+        <thead>
+        <tr>
+            <th>Title</th>
+            <th>Hours</th>
+            <th>Required hours per day</th>
+            <th>Start</th>
+            <th>Expected end date</th>
+            <th>Planning status</th>
+            <th>Belongs to</th>     <!-- NY -->
+            <th>Done</th>
+            <th></th>
+            <th>Associates</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="task : ${tasks}">
+            <td th:text="${task.title}">Title</td>
+            <td th:text="${task.timeEstimate}">8.0</td>
+            <td th:text="${#numbers.formatDecimal(task.requiredDailyHours, 1, 2)}">6.00</td>
+            <td th:text="${task.startDate}">2026-12-15</td>
+            <td>
+                <span th:if="${task.expectedEndDate != null}"
+                      th:text="${task.expectedEndDate}">
+            </span>
+            <span th:if="${task.expectedEndDate == null}">Cannot be calculated yet</span>
+            </td>
+            <td>
+                <span th:if="${task.expectedEndDate == null}">Not planned</span>
+                <span th:if="${task.expectedEndDate != null and !task.delayed}">On track</span>
+                <span th:if="${task.delayed}">WARNING: the task is expected to exceed its deadline.
+                <span th:text="${#numbers.formatDecimal(task.missingHours, 1, 2)}"></span>
+                planned hours are missing
+                </span>
+            </td>
+            <td>
+                <span th:if="${task.subprojectId == null}">Project</span>
+                <th:block th:each="sp : ${subprojects}">
+                    <a th:if="${task.subprojectId != null and task.subprojectId == sp.id}"
+                       th:href="@{/projects/{pid}/subprojects/{sid}(pid=${project.id}, sid=${sp.id})}"
+                       th:text="'Subproject: ' + ${sp.title}">Subproject</a>
+                </th:block>
+            </td>
+            <td th:text="${task.done} ? 'Yes' : 'No'">No</td>
+            <td>
+                <button type="button"
+                        th:onclick="|document.getElementById('edit-task-${task.id}').showModal()|">Edit</button>
+
+                <form th:action="@{/projects/{pid}/tasks/{tid}/delete(pid=${project.id}, tid=${task.id})}"
+                      method="post"
+                      onsubmit="return confirm('Are you sure, that you want to delete the task?');">
+                    <button type="submit">Delete</button>
+                </form>
+
+                <a class="button" th:href="@{/projects/{projectId}/tasks/{taskId}(projectId=${project.id}, taskId=${task.id})}"> See task </a>
+
+                <dialog th:id="'edit-task-' + ${task.id}">
+                    <h3>Edit Task</h3>
+                    <form th:action="@{/projects/{pid}/tasks/{tid}/update(pid=${project.id}, tid=${task.id})}"
+                          method="post">
+                        <input type="hidden" name="subprojectId" th:value="${task.subprojectId}">
+                        <label>Title
+                            <input type="text" name="title" th:value="${task.title}" maxlength="100" required>
+                        </label>
+                        <label>Description
+                            <textarea name="description" maxlength="250" th:text="${task.description}"></textarea>
+                        </label>
+                        <label>Time Estimate (hours)
+                            <input type="number" name="timeEstimate" th:value="${task.timeEstimate}"
+                                   step="0.01" min="0.01" max="99999.99" required>
+                        </label>
+                        <label>Start date
+                            <input type="date" name="startDate" th:value="${task.startDate}"
+                                   th:min="${project.startDate}" th:max="${project.deadline}" required>
+                        </label>
+                        <label>
+                            <input type="checkbox" name="done" th:checked="${task.done}"> Done
+                        </label>
+                        <button type="submit" class="button">Save</button>
+                        <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+                    </form>
+                </dialog>
+            </td>
+            <td>
+                <p th:if="${#lists.isEmpty(taskAssignments.get(task.id))}">No associates assigned.</p>
+
+                <ul th:unless="${#lists.isEmpty(taskAssignments.get(task.id))}">
+                    <li th:each="assignment : ${taskAssignments.get(task.id)}">
+                        <span th:text="${assignment.associate.name} + ': ' + ${assignment.plannedHoursPerDay} + ' hours per day'">
+                            Name: 4.0 hours per day</span>
+
+                        <form th:action="@{/projects/{pid}/tasks/{tid}/associates/{aid}/update(pid=${project.id}, tid=${task.id}, aid=${assignment.associate.id})}"
+                              method="post" style="display:inline">
+                            <label>Hours Per Day
+                            <input type="number" name="plannedHoursPerDay" th:value="${assignment.plannedHoursPerDay}"
+                                   step="0.25" min="0.25" max="8" required>
+                            </label>
+                            <button type="submit">Save</button>
+                        </form>
+
+                        <form th:action="@{/projects/{pid}/tasks/{tid}/associates/{aid}/remove(pid=${project.id}, tid=${task.id}, aid=${assignment.associate.id})}"
+                              method="post" style="display:inline">
+                            <button type="submit">Remove</button>
+                        </form>
+                    </li>
+                </ul>
+
+                <button type="button"
+                        th:onclick="|document.getElementById('assign-task-${task.id}').showModal()|">Assign Associate</button>
+
+                <dialog th:id="'assign-task-' + ${task.id}">
+                    <h3>Assign Associate to Task</h3>
+
+                    <p th:if="${#lists.isEmpty(projectAssociates)}">
+                        There are no associates on the project. Assign an associate to the project first.
+                    </p>
+
+                    <form th:unless="${#lists.isEmpty(projectAssociates)}"
+                          th:action="@{/projects/{pid}/tasks/{tid}/associates(pid=${project.id}, tid=${task.id})}"
+                          method="post">
+                        <label>Associate
+                            <select name="associateId" required>
+                                <option value="" disabled selected>Choose an associate</option>
+                                <option th:each="associate : ${projectAssociates}"
+                                        th:value="${associate.id}"
+                                        th:disabled="${taskAssignedIds.get(task.id).contains(associate.id)}"
+                                        th:text="${associate.name} + ' (' + ${associate.workingHoursPerDay} + ' hours per day)'
+                                        + (${taskAssignedIds.get(task.id).contains(associate.id)} ? ' - already assigned' : '')">
+                                </option>
+                            </select>
+                        </label>
+                        <label>Planned hours per day
+                            <input type="number" name="plannedHoursPerDay" step="0.25" min="0.25" max="8" required>
+                        </label>
+                        <button type="submit" class="button">Assign</button>
+                        <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+                    </form>
+
+                    <button th:if="${#lists.isEmpty(projectAssociates)}" type="button"
+                            onclick="this.closest('dialog').close()">Close</button>
+                </dialog>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+        </div>
+    </details>
+
+<details>
+    <summary>Associates</summary>
+    <div class="section-content project-associates">
+
+    <button type="button"
+            onclick="document.getElementById('assignDialog').showModal()">
+        Assign Associate
+    </button>
+
+    <p th:if="${#lists.isEmpty(projectAssociates)}">
+        There are not yet any associates assigned to this project.
+    </p>
+
+    <ul th:unless="${#lists.isEmpty(projectAssociates)}">
+        <li th:each="associate : ${projectAssociates}">
+            <span th:text="${associate.name} + ' (' + ${associate.email} + ')'"></span>
+            <span th:text="' - ' + ${#numbers.formatDecimal(plannedHours.get(associate.id), 1, 2)} + ' of ' + ${associate.workingHoursPerDay} + ' hours per day planned'"></span>
+
+            <form th:action="@{/projects/{pid}/associates/{aid}/remove(pid=${project.id}, aid=${associate.id})}"
+                  method="post" style="display:inline">
+                <button type="submit">Remove</button>
+            </form>
+        </li>
+    </ul>
+    </div>
+</details>
+</main>
+
+<dialog id="assignDialog">
+    <h2>Assign Associate</h2>
+
+    <form th:action="@{/projects/{id}/associates(id=${project.id})}" method="post">
+        <label for="associateId">Associate</label>
+        <select id="associateId" name="associateId" required>
+            <option value="" disabled selected>Choose an associate</option>
+            <option th:each="associate : ${allAssociates}"
+                    th:value="${associate.id}"
+                    th:disabled="${assignedIds.contains(associate.id)}"
+                    th:text="${associate.name} + ' (' + ${associate.email} + ') ' + ${associate.workingHoursPerDay}
+                    + (${assignedIds.contains(associate.id)} ? ' - already assigned' : '')">
+            </option>
+        </select>
+
+        <button type="submit">Assign</button>
+        <button type="button"
+                onclick="document.getElementById('assignDialog').close()">
+            Cancel
+        </button>
+    </form>
+</dialog>
+
+<footer class="footer">
+    <p>&copy; Smart Project Planner 2026</p>
+    <p>Email: smp@servicedesk.com </p>
+    <p>Phone: +45 00 00 00 00 </p>
+</footer>
+
+<!-- This code was generated by Claude -->
+<script th:if="${successMessage}" th:inline="javascript">
+    alert([[${successMessage}]]);
+</script>
+
+<script th:if="${error}" th:inline="javascript">
+    alert(/*[[${error}]]*/ 'Error');
+</script>
+<!-- The above code was generated by Claude -->
+</body>
+</html>
