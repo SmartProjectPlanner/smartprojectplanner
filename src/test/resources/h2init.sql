@@ -29,7 +29,6 @@ CREATE TABLE project(
                         description VARCHAR(250),
                         deadline DATE NOT NULL,
                         start_date DATE NOT NULL,
-                        end_date DATE,
                         share_token VARCHAR(100) UNIQUE,
                         FOREIGN KEY(project_manager_id) REFERENCES project_manager(id)
 );
